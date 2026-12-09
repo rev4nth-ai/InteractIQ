@@ -1,0 +1,81 @@
+{
+  "$schema_comment": "Synthetic result aligned to labels/example_class.* for eval smoke tests — NOT from real audio",
+  "schema_version": "0.1.0-provisional",
+  "meta": {
+    "recording_id": "example_class",
+    "audio_path_basename": "example_class.wav",
+    "duration_s": 600.0,
+    "sample_rate_hz": 16000,
+    "channels": 1,
+    "created_at_iso": "2026-04-09T12:00:00+05:30",
+    "tool_version": "0.1.0",
+    "device": "cpu",
+    "models": {
+      "vad": "silero",
+      "asr": "cohere-transcribe-2.0-nano",
+      "embedding": "speechbrain/spkrec-ecapa-voxceleb"
+    },
+    "methods": {
+      "speaker_count": "agglomerative_silhouette",
+      "clustering": "average_linkage_cosine",
+      "teacher_rule": "T1+T2",
+      "question_method": "text"
+    },
+    "realtime_factor": 0.85,
+    "privacy": {
+      "audio_exported": false,
+      "labels_only": true
+    }
+  },
+  "speakers": [
+    { "speaker_id": "SPK_00", "role": "teacher", "total_speech_s": 16.8 },
+    { "speaker_id": "SPK_01", "role": "student", "total_speech_s": 1.7 },
+    { "speaker_id": "SPK_02", "role": "student", "total_speech_s": 2.8 }
+  ],
+  "metrics": {
+    "teacher_talk_pct": 2.8,
+    "student_talk_pct": 0.75,
+    "silence_pct": 96.45,
+    "teacher_talk_s": 16.8,
+    "student_talk_s": 4.5,
+    "silence_s": 578.7,
+    "num_distinct_students": 2,
+    "questions_teacher": 1,
+    "questions_student": 1,
+    "longest_uninterrupted_teacher_s": 8.5,
+    "wait_time_avg_s": 2.0,
+    "teacher_questions_unanswered": 0
+  },
+  "timeline": [
+    { "start_s": 0.0, "end_s": 8.5, "speaker_id": "SPK_00", "role": "teacher" },
+    { "start_s": 8.5, "end_s": 10.2, "speaker_id": "SPK_01", "role": "student" },
+    { "start_s": 10.2, "end_s": 14.0, "speaker_id": null, "role": "silence" },
+    { "start_s": 14.0, "end_s": 22.3, "speaker_id": "SPK_00", "role": "teacher" },
+    { "start_s": 22.3, "end_s": 25.1, "speaker_id": "SPK_02", "role": "student" },
+    { "start_s": 25.1, "end_s": 600.0, "speaker_id": null, "role": "silence" }
+  ],
+  "words": [],
+  "questions": [
+    {
+      "id": "Q1",
+      "text": "What is the derivative of x squared?",
+      "start_s": 12.01,
+      "end_s": 14.2,
+      "asker_speaker_id": "SPK_00",
+      "asker_role": "teacher",
+      "method": "text"
+    },
+    {
+      "id": "Q2",
+      "text": "Is it 2x?",
+      "start_s": 90.0,
+      "end_s": 91.1,
+      "asker_speaker_id": "SPK_02",
+      "asker_role": "student",
+      "method": "text"
+    }
+  ],
+  "report_examples": {
+    "example_questions": ["Q1", "Q2"]
+  }
+}

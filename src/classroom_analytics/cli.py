@@ -92,12 +92,38 @@ def analyze(
         "--asr-mode",
         help="full_file (default) or per_segment (VAD slices; slower, stretch-aware).",
     ),
+    speaker_count: str = typer.Option(
+        "auto",
+        "--speaker-count",
+        help="Ablation A1: auto | fixed2 | oracle (oracle needs --oracle-k).",
+    ),
+    oracle_k: Optional[int] = typer.Option(
+        None,
+        "--oracle-k",
+        help="Ground-truth speaker count when --speaker-count oracle (eval only).",
+    ),
+    skip_asr: bool = typer.Option(
+        False,
+        "--skip-asr",
+        help="Run VAD + P2 clustering only (faster diarization debug; no transcript).",
+    ),
+    teacher_rule: str = typer.Option(
+        "T1+T2",
+        "--teacher-rule",
+        help="Ablation A2: T1 | T2 | T1+T2 (default T1+T2).",
+    ),
+    labels_dir: Optional[Path] = typer.Option(
+        None,
+        "--labels-dir",
+        help="If set and labels exist for recording_id, score teacher ID / A2 ablation.",
+    ),
 ) -> None:
     """
     Run the offline pipeline on a classroom recording.
 
-    P1: VAD + Cohere Transcribe 2 → vad_segments.json, transcript.jsonl, p1_summary.json.
-    Later phases add clustering, teacher ID, metrics, report.
+    P1: VAD + Cohere Transcribe 2 → transcript artifacts.
+    P2: ECAPA + own clustering → speakers.json / timeline.json.
+    P3: Teacher identification (T1/T2) → roles.json.
     """
     if device != "cpu":
         console.print(
@@ -113,26 +139,207 @@ def analyze(
         console.print("[red]error:[/red] --asr-mode must be full_file or per_segment.")
         raise typer.Exit(code=2)
 
+    if speaker_count not in {"auto", "fixed2", "oracle"}:
+        console.print("[red]error:[/red] --speaker-count must be auto|fixed2|oracle.")
+        raise typer.Exit(code=2)
+
+    if speaker_count == "oracle" and (oracle_k is None or oracle_k < 1):
+        console.print("[red]error:[/red] --oracle-k >= 1 required with oracle mode.")
+        raise typer.Exit(code=2)
+
+    if teacher_rule not in {"T1", "T2", "T1+T2"}:
+        console.print("[red]error:[/red] --teacher-rule must be T1|T2|T1+T2.")
+        raise typer.Exit(code=2)
+
     lang = _parse_language(language)
     rid = recording_id or audio.stem
     run_dir = out_dir / rid if out_dir.name != rid else out_dir
 
+    from classroom_analytics.runtime import configure_cpu_threads
+
+    thr = configure_cpu_threads()
     console.print(
-        f"[bold]P1[/bold] VAD + ASR on [cyan]{audio.name}[/cyan] "
-        f"(model={asr_model}, language={lang or 'auto'}, device=cpu)"
+        f"[dim]CPU threads={thr['threads']} "
+        f"(logical={thr['logical_cpus']}, cuda={thr.get('cuda', False)})[/dim]"
     )
 
     try:
-        from classroom_analytics.pipeline.p1 import run_p1
+        from classroom_analytics.audio import load_wav
+        from classroom_analytics.pipeline.p2 import run_p2
+        from classroom_analytics.pipeline.vad import run_vad
 
-        art = run_p1(
-            audio,
+        if skip_asr:
+            console.print(
+                f"[bold]P1 (VAD only)[/bold] on [cyan]{audio.name}[/cyan] (--skip-asr)"
+            )
+            audio_data = load_wav(audio, force_resample=force_resample)
+            vad_segments = run_vad(audio_data.waveform, audio_data.sample_rate)
+            # minimal VAD artifact
+            import json
+
+            run_dir.mkdir(parents=True, exist_ok=True)
+            (run_dir / "vad_segments.json").write_text(
+                json.dumps(
+                    {
+                        "recording_id": rid,
+                        "duration_s": audio_data.duration_s,
+                        "num_segments": len(vad_segments),
+                        "segments": [s.to_dict() for s in vad_segments],
+                    },
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+            p1_audio = audio_data
+            p1_vad = vad_segments
+            p1_words = None
+            p1_table = Table(title="P1 (VAD only)")
+            p1_table.add_column("Item")
+            p1_table.add_column("Value")
+            p1_table.add_row("vad_segments", str(len(vad_segments)))
+            p1_table.add_row("duration_s", f"{audio_data.duration_s:.2f}")
+            console.print(p1_table)
+        else:
+            console.print(
+                f"[bold]P1[/bold] VAD + ASR on [cyan]{audio.name}[/cyan] "
+                f"(model={asr_model}, language={lang or 'auto'}, device=cpu)"
+            )
+            from classroom_analytics.pipeline.p1 import run_p1
+
+            p1 = run_p1(
+                audio,
+                run_dir,
+                recording_id=rid,
+                asr_model=asr_model,  # type: ignore[arg-type]
+                language=lang,
+                force_resample=force_resample,
+                asr_mode=asr_mode,  # type: ignore[arg-type]
+            )
+            p1_audio = p1.audio
+            p1_vad = p1.vad_segments
+            p1_words = list(p1.asr.words)
+            table = Table(title="P1 artifacts")
+            table.add_column("Item")
+            table.add_column("Value")
+            table.add_row("out_dir", str(p1.out_dir))
+            table.add_row("duration_s", f"{p1.audio.duration_s:.2f}")
+            table.add_row("vad_segments", str(len(p1.vad_segments)))
+            table.add_row("words", str(len(p1.asr.words)))
+            table.add_row(
+                "unsupported_words",
+                str(sum(1 for w in p1.asr.words if w.language == "unsupported")),
+            )
+            table.add_row("RTF", f"{p1.realtime_factor:.3f}")
+            console.print(table)
+
+        console.print(
+            f"[bold]P2[/bold] ECAPA + own clustering "
+            f"(--speaker-count {speaker_count})"
+        )
+        p2 = run_p2(
+            p1_audio,
+            p1_vad,
             run_dir,
             recording_id=rid,
-            asr_model=asr_model,  # type: ignore[arg-type]
-            language=lang,
-            force_resample=force_resample,
-            asr_mode=asr_mode,  # type: ignore[arg-type]
+            speaker_count=speaker_count,  # type: ignore[arg-type]
+            oracle_k=oracle_k,
+        )
+
+        t2 = Table(title="P2 artifacts")
+        t2.add_column("Item")
+        t2.add_column("Value")
+        t2.add_row("K", str(p2.clustering.k))
+        t2.add_row("method", p2.clustering.method)
+        t2.add_row("windows", str(len(p2.windows)))
+        t2.add_row("segments", str(len(p2.segments)))
+        t2.add_row("silhouette", str(p2.clustering.silhouette))
+        t2.add_row("timings", str({k: round(v, 2) for k, v in p2.timings_s.items()}))
+        t2.add_row("speakers", str(p2.speakers_path))
+        t2.add_row("timeline", str(p2.timeline_path))
+        console.print(t2)
+
+        console.print(f"[bold]P3[/bold] teacher ID (--teacher-rule {teacher_rule})")
+        from classroom_analytics.pipeline.p3 import load_words_jsonl, run_p3
+
+        words = p1_words
+        if words is None:
+            words = load_words_jsonl(run_dir / "transcript.jsonl") or None
+
+        p3 = run_p3(
+            p2.segments,
+            run_dir,
+            recording_id=rid,
+            words=words,
+            teacher_rule=teacher_rule,  # type: ignore[arg-type]
+            labels_dir=labels_dir,
+        )
+        t3 = Table(title="P3 artifacts")
+        t3.add_column("Item")
+        t3.add_column("Value")
+        t3.add_row("teacher", p3.decision.teacher_speaker_id)
+        t3.add_row("rule_used", p3.decision.rule)
+        t3.add_row("role_map", str(p3.decision.role_map))
+        t3.add_row("roles_json", str(p3.roles_path))
+        if p3.eval_results:
+            for ev in p3.eval_results:
+                t3.add_row(
+                    f"A2:{ev.rule}",
+                    f"correct={ev.teacher_correct} | talk_err_s={ev.teacher_talk_abs_error_s:.2f}",
+                )
+        console.print(t3)
+
+        console.print("[bold]P4[/bold] word assign + questions + metrics → result.json")
+        from classroom_analytics.pipeline.p4 import run_p4
+
+        asr_model_id = None
+        rtf = None
+        summary_path = run_dir / "p1_summary.json"
+        if summary_path.is_file():
+            import json as _json
+
+            p1sum = _json.loads(summary_path.read_text(encoding="utf-8"))
+            asr_model_id = p1sum.get("asr_model_id")
+            rtf = p1sum.get("realtime_factor")
+
+        p4 = run_p4(
+            recording_id=rid,
+            out_dir=run_dir,
+            audio_basename=audio.name,
+            duration_s=p1_audio.duration_s,
+            segments=p2.segments,
+            role_decision=p3.decision,
+            words=words,
+            vad_segments=p1_vad,
+            asr_model_id=asr_model_id,
+            speaker_count_method=p2.clustering.method,
+            realtime_factor=rtf,
+        )
+        t4 = Table(title="P4 artifacts")
+        t4.add_column("Item")
+        t4.add_column("Value")
+        t4.add_row("result.json", str(p4.result_path))
+        t4.add_row("words", str(len(p4.assigned_words)))
+        t4.add_row("questions", str(len(p4.questions)))
+        t4.add_row(
+            "talk %",
+            f"T={p4.metrics.teacher_talk_pct} S={p4.metrics.student_talk_pct} "
+            f"sil={p4.metrics.silence_pct}",
+        )
+        t4.add_row("wait_avg_s", str(p4.metrics.wait_time_avg_s))
+        console.print(t4)
+
+        console.print("[bold]P5[/bold] one-page report (Markdown + HTML)")
+        from classroom_analytics.pipeline.report import write_reports
+
+        rep = write_reports(p4.result, run_dir)
+        t5 = Table(title="P5 artifacts")
+        t5.add_column("Item")
+        t5.add_column("Value")
+        t5.add_row("report.md", str(rep.md_path))
+        t5.add_row("report.html", str(rep.html_path))
+        console.print(t5)
+        console.print(
+            "[dim]Next: classroom-analytics eval <result.json> --labels-dir labels[/dim]"
         )
     except AudioValidationError as exc:
         console.print(f"[red]audio validation:[/red] {exc}")
@@ -140,30 +347,18 @@ def analyze(
     except FileNotFoundError as exc:
         console.print(f"[red]error:[/red] {exc}")
         raise typer.Exit(code=2) from exc
-    except Exception as exc:  # noqa: BLE001 — surface model/hub errors cleanly
-        console.print(f"[red]P1 failed:[/red] {exc}")
+    except Exception as exc:  # noqa: BLE001
+        console.print(f"[red]analyze failed:[/red] {exc}")
         raise typer.Exit(code=1) from exc
-
-    table = Table(title="P1 artifacts")
-    table.add_column("Item")
-    table.add_column("Value")
-    table.add_row("out_dir", str(art.out_dir))
-    table.add_row("duration_s", f"{art.audio.duration_s:.2f}")
-    table.add_row("vad_segments", str(len(art.vad_segments)))
-    table.add_row("words", str(len(art.asr.words)))
-    table.add_row("unsupported_words", str(sum(1 for w in art.asr.words if w.language == 'unsupported')))
-    table.add_row("RTF", f"{art.realtime_factor:.3f}")
-    table.add_row("timings", str({k: round(v, 2) for k, v in art.timings_s.items()}))
-    console.print(table)
-    console.print(
-        "[dim]P2+ not run yet (clustering / teacher / metrics / report).[/dim]"
-    )
 
 
 @app.command("eval")
 def eval_cmd(
     result_json: Path = typer.Argument(
         ...,
+        exists=True,
+        dir_okay=False,
+        readable=True,
         help="Pipeline result JSON to score.",
     ),
     labels_dir: Path = typer.Option(
@@ -171,13 +366,46 @@ def eval_cmd(
         "--labels-dir",
         help="Directory containing ground-truth label files.",
     ),
+    out_dir: Path = typer.Option(
+        Path("results"),
+        "--out-dir",
+        "-o",
+        help="Where to write per-recording eval tables (no audio).",
+    ),
+    collar: float = typer.Option(
+        0.25,
+        "--collar",
+        help="DER collar in seconds around GT boundaries.",
+    ),
 ) -> None:
     """Compare result JSON to hand labels (DER, talk-time error, question F1, RTF)."""
-    console.print(
-        f"[yellow]stub[/yellow]: eval is not implemented yet "
-        f"(planned in P6). got result={result_json} labels_dir={labels_dir}"
+    import json
+
+    from classroom_analytics.pipeline.eval_metrics import (
+        evaluate_result,
+        format_report_text,
+        write_results_tables,
     )
-    raise typer.Exit(code=1)
+
+    try:
+        result = json.loads(result_json.read_text(encoding="utf-8"))
+        report = evaluate_result(result, labels_dir=labels_dir, collar_s=collar)
+    except FileNotFoundError as exc:
+        console.print(f"[red]labels missing:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+    except Exception as exc:  # noqa: BLE001
+        console.print(f"[red]eval failed:[/red] {exc}")
+        raise typer.Exit(code=1) from exc
+
+    console.print(format_report_text(report))
+    jpath, mpath = write_results_tables(report, out_dir)
+    console.print(f"\n[green]Wrote[/green] {jpath}")
+    console.print(f"[green]Wrote[/green] {mpath}")
+    console.print(
+        "[dim]Ablation A1: compare runs with --speaker-count auto vs fixed2; "
+        "method is recorded in meta.methods.speaker_count. "
+        "See FAILURES.md for known failure modes.[/dim]"
+    )
 
 
 if __name__ == "__main__":

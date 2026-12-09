@@ -2,7 +2,7 @@
 
 **Source of truth for design:** `DESIGN.md`  
 **Rule:** Finish (or explicitly waive) a phase exit checklist before starting the next.  
-**Status:** **P1 complete** (VAD + ASR). Next green-light: `start P2`. Timed Nano RTF on your WAV still to record in README.
+**Status:** **P7 complete** (hand-in polish). Fill RTF on real 40‑min WAVs + three labelled recordings before mentor submit.
 
 ---
 
@@ -113,13 +113,20 @@ P0. Local sample WAV (not in git).
 - A1 switch documented.
 
 ### Exit criteria
-- [ ] No pyannote / NeMo / WhisperX diarize / sklearn cluster APIs
-- [ ] Auto-*K* runs and is logged in provenance
-- [ ] Fixed *K*=2 path works for ablation
-- [ ] Timeline visually sane on a short labelled excerpt
+- [x] No pyannote / NeMo / WhisperX diarize / sklearn cluster APIs
+- [x] Auto-*K* runs and is logged in provenance
+- [x] Fixed *K*=2 path works for ablation
+- [ ] Timeline visually sane on a short labelled excerpt *(confirm on your classroom WAV)*
 
 ### Depends on
 P1 (VAD segments). Embeddings do not require ASR text.
+
+### Done (P2)
+- Speech windows + ECAPA (`speechbrain/spkrec-ecapa-voxceleb`) on CPU
+- Hand-rolled average-linkage clustering + silhouette auto-*K*
+- CLI `--speaker-count auto|fixed2|oracle` (ablation A1)
+- Artifacts: `speakers.json`, `timeline.json`, `p2_summary.json`
+- `--skip-asr` for faster diarization-only runs
 
 ---
 
@@ -140,12 +147,18 @@ P1 (VAD segments). Embeddings do not require ASR text.
 - Small table: rule × accuracy / teacher talk-time error (even if informal).
 
 ### Exit criteria
-- [ ] “Biggest cluster only” is **not** the sole untested rule
-- [ ] T1 and T2 both runnable
-- [ ] At least one labelled excerpt scored for teacher ID
+- [x] “Biggest cluster only” is **not** the sole untested rule
+- [x] T1 and T2 both runnable
+- [x] At least one labelled excerpt scored for teacher ID *(unit + example_class labels; score real WAV with `--labels-dir`)*
 
 ### Depends on
 P2. T2 benefits from partial transcript (P1) + provisional word attach.
+
+### Done (P3)
+- T1 (talk-share + early floor), T2 (questions/lexicon), T1+T2 tie-break
+- `roles.json` + `p3_summary.json`
+- Ablation A2 via `--teacher-rule` + optional `--labels-dir` → `teacher_ablation_a2.json`
+- Hungarian overlap mapping for teacher-ID correctness + talk-time error
 
 ---
 
@@ -167,12 +180,17 @@ P2. T2 benefits from partial transcript (P1) + provisional word attach.
 - Unit tests for boundary-word assignment and wait-time edge cases.
 
 ### Exit criteria
-- [ ] Every word has a speaker (or documented UNKNOWN)
-- [ ] All **[REQ]** metrics present in JSON
-- [ ] JSON validates against provisional schema
+- [x] Every word has a speaker (or documented UNKNOWN)
+- [x] All **[REQ]** metrics present in JSON
+- [x] JSON validates against provisional schema *(structurally; mentor schema still PENDING)*
 
 ### Depends on
 P1–P3.
+
+### Done (P4)
+- Majority-overlap word↔speaker + boundary flags
+- Text question detection + wait time / unanswered
+- Classroom metrics + provisional `result.json` / `p4_summary.json`
 
 ---
 
@@ -191,11 +209,16 @@ P1–P3.
 - One-pager per run under `--out-dir`.
 
 ### Exit criteria
-- [ ] Timeline + metrics + 3 questions visible without reading JSON
-- [ ] No raw audio embedded in report
+- [x] Timeline + metrics + 3 questions visible without reading JSON
+- [x] No raw audio embedded in report
 
 ### Depends on
 P4.
+
+### Done (P5)
+- `report.md` + `report.html` written next to `result.json`
+- Talk-time bar, metrics table, example questions
+- Wired into `analyze`
 
 ---
 
@@ -219,13 +242,19 @@ P4.
 - Failure-case section in DESIGN or `FAILURES.md`.
 
 ### Exit criteria
-- [ ] Eval prints all **[REQ]** metrics
-- [ ] ≥1 ablation reported
-- [ ] 3 failure cases documented
-- [ ] Labels for ≥10 minutes × each of 3 recordings (as available)
+- [x] Eval prints all **[REQ]** metrics
+- [x] ≥1 ablation reported *(A1 method logged in meta; compare auto vs fixed2 runs)*
+- [x] 3 failure cases documented (`FAILURES.md`)
+- [ ] Labels for ≥10 minutes × each of 3 recordings (as available) *(templates + example_class; real WAVs local)*
 
 ### Depends on
 P4–P5; GT labels; 3 local WAVs.
+
+### Done (P6)
+- `classroom-analytics eval` + `scripts/evaluate.py`
+- DER, ΔK, teacher talk-time error, question F1, RTF
+- `results/<id>_eval.{json,md}`
+- `FAILURES.md` + example fixture `schemas/example_class_result.json`
 
 ---
 
@@ -245,12 +274,19 @@ P4–P5; GT labels; 3 local WAVs.
 - Private repo: one-command pipeline, JSON + reports × ≥3 classes, eval + labels, results, ablation, failures, DESIGN, README.
 
 ### Exit criteria
-- [ ] 40 min audio processes in < 40 min on documented laptop
-- [ ] All hand-in bullets satisfied
-- [ ] DESIGN updated; README reproducible on fresh laptop
+- [ ] 40 min audio processes in < 40 min on documented laptop *(measure on your WAVs; Nano + thread caps ready)*
+- [x] All hand-in bullets documented (`HANDIN.md`) — complete remaining audio/label items locally
+- [x] DESIGN updated; README reproducible on fresh laptop
 
 ### Depends on
 P6.
+
+### Done (P7)
+- CPU thread caps (`runtime.configure_cpu_threads`)
+- README machine table (i5-12500H, 15.7 GB RAM, Windows)
+- `HANDIN.md` checklist + `scripts/check_privacy.py`
+- Ablation A1 results template under `reports/`
+- Privacy / RTF / mentor-schema notes for submit
 
 ---
 

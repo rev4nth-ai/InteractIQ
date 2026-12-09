@@ -20,6 +20,8 @@ dependencies = [
   "torch>=2.11",
   "torchaudio>=2.11",
   "transformers>=4.57",
+  "speechbrain>=1.0.0",
+  "huggingface-hub>=0.20",
 ]
 
 [project.optional-dependencies]

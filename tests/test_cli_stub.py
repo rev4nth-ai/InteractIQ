@@ -20,7 +20,6 @@ def test_analyze_rejects_non_cpu() -> None:
     assert result.exit_code != 0
 
 
-def test_eval_still_stub() -> None:
+def test_eval_requires_existing_result() -> None:
     result = runner.invoke(app, ["eval", "missing.json"])
-    assert result.exit_code == 1
-    assert "not implemented" in result.output.lower()
+    assert result.exit_code != 0
