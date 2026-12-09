@@ -1,0 +1,5 @@
+{"start_s": 0.00, "end_s": 8.50, "label": "T"}
+{"start_s": 8.50, "end_s": 10.20, "label": "S1"}
+{"start_s": 10.20, "end_s": 14.00, "label": "silence"}
+{"start_s": 14.00, "end_s": 22.30, "label": "T"}
+{"start_s": 22.30, "end_s": 25.10, "label": "S2"}

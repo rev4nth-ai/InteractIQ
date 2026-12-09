@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.bea473/schemas/result.provisional.json",
+  "title": "BEA-473 classroom analytics result (PROVISIONAL)",
+  "description": "PENDING mentor approval. Field names/nesting may change to match Vardhan scoring script. See DESIGN.md §9.",
+  "type": "object",
+  "required": ["schema_version", "meta", "speakers", "metrics", "timeline", "words", "questions"],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "0.1.0-provisional"
+    },
+    "meta": {
+      "type": "object",
+      "required": ["recording_id", "duration_s", "sample_rate_hz", "device", "models", "methods"],
+      "properties": {
+        "recording_id": { "type": "string" },
+        "audio_path_basename": { "type": "string" },
+        "duration_s": { "type": "number", "minimum": 0 },
+        "sample_rate_hz": { "type": "integer", "const": 16000 },
+        "channels": { "type": "integer", "const": 1 },
+        "created_at_iso": { "type": "string" },
+        "tool_version": { "type": "string" },
+        "device": { "type": "string", "const": "cpu" },
+        "models": {
+          "type": "object",
+          "properties": {
+            "vad": { "type": "string" },
+            "asr": { "type": "string" },
+            "embedding": { "type": "string" }
+          }
+        },
+        "methods": {
+          "type": "object",
+          "properties": {
+            "speaker_count": { "type": "string" },
+            "clustering": { "type": "string" },
+            "teacher_rule": { "type": "string" },
+            "question_method": { "type": "string" }
+          }
+        },
+        "realtime_factor": { "type": "number", "minimum": 0 },
+        "privacy": {
+          "type": "object",
+          "properties": {
+            "audio_exported": { "type": "boolean" },
+            "labels_only": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "speakers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["speaker_id", "role", "total_speech_s"],
+        "properties": {
+          "speaker_id": { "type": "string" },
+          "role": { "type": "string", "enum": ["teacher", "student"] },
+          "total_speech_s": { "type": "number", "minimum": 0 }
+        }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "required": [
+        "teacher_talk_pct",
+        "student_talk_pct",
+        "silence_pct",
+        "num_distinct_students",
+        "questions_teacher",
+        "questions_student",
+        "longest_uninterrupted_teacher_s",
+        "wait_time_avg_s"
+      ],
+      "properties": {
+        "teacher_talk_pct": { "type": "number" },
+        "student_talk_pct": { "type": "number" },
+        "silence_pct": { "type": "number" },
+        "teacher_talk_s": { "type": "number" },
+        "student_talk_s": { "type": "number" },
+        "silence_s": { "type": "number" },
+        "num_distinct_students": { "type": "integer", "minimum": 0 },
+        "questions_teacher": { "type": "integer", "minimum": 0 },
+        "questions_student": { "type": "integer", "minimum": 0 },
+        "longest_uninterrupted_teacher_s": { "type": "number", "minimum": 0 },
+        "wait_time_avg_s": { "type": ["number", "null"] },
+        "teacher_questions_unanswered": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "timeline": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["start_s", "end_s", "role"],
+        "properties": {
+          "start_s": { "type": "number" },
+          "end_s": { "type": "number" },
+          "speaker_id": { "type": ["string", "null"] },
+          "role": { "type": "string", "enum": ["teacher", "student", "silence"] }
+        }
+      }
+    },
+    "words": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text", "start_s", "end_s", "language", "speaker_id", "role"],
+        "properties": {
+          "text": { "type": "string" },
+          "start_s": { "type": "number" },
+          "end_s": { "type": "number" },
+          "language": { "type": "string" },
+          "speaker_id": { "type": "string" },
+          "role": { "type": "string" },
+          "boundary": { "type": "boolean" }
+        }
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "text", "start_s", "end_s", "asker_speaker_id", "asker_role", "method"],
+        "properties": {
+          "id": { "type": "string" },
+          "text": { "type": "string" },
+          "start_s": { "type": "number" },
+          "end_s": { "type": "number" },
+          "asker_speaker_id": { "type": "string" },
+          "asker_role": { "type": "string", "enum": ["teacher", "student"] },
+          "method": { "type": "string", "enum": ["text", "pitch", "text+pitch"] }
+        }
+      }
+    },
+    "report_examples": {
+      "type": "object",
+      "properties": {
+        "example_questions": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}

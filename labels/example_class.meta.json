@@ -1,0 +1,9 @@
+{
+  "recording_id": "example_class",
+  "labelled_range": {
+    "start_s": 0.0,
+    "end_s": 600.0
+  },
+  "annotator": "initials",
+  "notes": "TEMPLATE ONLY — replace with real labels. First 10 minutes; no student names."
+}

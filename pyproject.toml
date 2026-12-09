@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "classroom-analytics"
+version = "0.1.0"
+description = "Offline CPU-only classroom talk-time analytics CLI (BEA-473)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary — private coursework" }
+authors = [{ name = "BEA-473" }]
+dependencies = [
+  "typer>=0.12",
+  "rich>=13.0",
+  "numpy>=1.26",
+  "soundfile>=0.12",
+  # Install CPU wheels explicitly on fresh machines, e.g.:
+  #   pip install torch==2.11.0+cpu torchaudio==2.11.1+cpu --index-url https://download.pytorch.org/whl/cpu
+  "torch>=2.11",
+  "torchaudio>=2.11",
+  "transformers>=4.57",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+]
+
+[project.scripts]
+classroom-analytics = "classroom_analytics.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

@@ -1,0 +1,56 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local secrets / editor
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+*.swp
+
+# --- Privacy: never commit classroom audio ---
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.aac
+*.wma
+data/raw/
+data/audio/
+**/raw_audio/
+
+# Model caches / downloads (keep offline cache local)
+.cache/
+models/
+**/huggingface/
+**/torch/hub/
+speechbrain_cache/
+pretrained_models/
+
+# Pipeline run outputs that may embed paths or large dumps
+outputs/
+runs/
+*.rtf.json
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
