@@ -19,11 +19,6 @@ from classroom_analytics.pipeline.timeline import SpeakerSegment, speaker_totals
 
 TeacherRule = Literal["T1", "T2", "T1+T2"]
 
-_WH_AUX = re.compile(
-    r"\b(who|what|when|where|why|how|which|is|are|do|does|did|can|could|"
-    r"would|will|shall|may|might)\b",
-    re.I,
-)
 _TEACHER_LEXICON = re.compile(
     r"\b(everyone|everybody|class|boys and girls|please open|today we|"
     r"homework|listen carefully|raise your hand|turn to page|good morning|"
@@ -31,16 +26,24 @@ _TEACHER_LEXICON = re.compile(
     re.I,
 )
 _BACKCHANNEL = re.compile(r"^\s*(yeah|yes|yep|ok|okay|mm+|uh-?huh|right)\s*[.!]?\s*$", re.I)
+# OCW / podcast bumpers and license reads — not classroom teacher evidence.
+_BUMPER_LEXICON = re.compile(
+    r"\b(creative commons|opencourseware|open courseware|ocw\.mit|donate|"
+    r"donation|sponsor message|this episode is brought to you|"
+    r"support will help|educational resources for free)\b",
+    re.I,
+)
 
 
 @dataclass
 class TeacherDecision:
     teacher_speaker_id: str
-    role_map: dict[str, str]  # speaker_id -> teacher|student
+    role_map: dict[str, str]  # speaker_id -> teacher|student|unassigned
     rule: str
     scores_t1: dict[str, float] = field(default_factory=dict)
     scores_t2: dict[str, float] = field(default_factory=dict)
     evidence: dict[str, dict[str, float]] = field(default_factory=dict)
+    confidence: float = 1.0
 
 
 def _normalize(values: dict[str, float]) -> dict[str, float]:
@@ -62,13 +65,15 @@ def early_floor(
     segments: list[SpeakerSegment],
     *,
     early_s: float = 120.0,
+    skip_opening_s: float = 0.0,
 ) -> dict[str, float]:
-    """Speech duration of each speaker inside [0, early_s]."""
+    """Speech duration of each speaker inside [skip_opening_s, early_s]."""
     out: dict[str, float] = {}
+    lo = max(0.0, float(skip_opening_s))
     for seg in segments:
-        if seg.end_s <= 0 or seg.start_s >= early_s:
+        if seg.end_s <= lo or seg.start_s >= early_s:
             continue
-        a = max(seg.start_s, 0.0)
+        a = max(seg.start_s, lo)
         b = min(seg.end_s, early_s)
         if b > a:
             out[seg.speaker_id] = out.get(seg.speaker_id, 0.0) + (b - a)
@@ -78,15 +83,46 @@ def early_floor(
     return out
 
 
+def continuity_score(segments: list[SpeakerSegment]) -> dict[str, float]:
+    """Longest uninterrupted speech span per speaker (normalized later)."""
+    out: dict[str, float] = {}
+    for seg in segments:
+        d = seg.duration_s
+        if d > out.get(seg.speaker_id, 0.0):
+            out[seg.speaker_id] = d
+    for spk in speaker_totals(segments):
+        out.setdefault(spk, 0.0)
+    return out
+
+
+def _bumper_skip_s(words: list[Word] | None, *, default_s: float = 30.0) -> float:
+    """If opening transcript looks like a license/bumper, skip it for early floor."""
+    if not words:
+        return 0.0
+    head = " ".join(w.text for w in words if w.start_s <= default_s)
+    if _BUMPER_LEXICON.search(head):
+        return default_s
+    return 0.0
+
+
 def score_t1(
     segments: list[SpeakerSegment],
     *,
     early_s: float = 120.0,
+    skip_opening_s: float = 0.0,
 ) -> dict[str, float]:
     share = talk_share(segments)
-    early = _normalize(early_floor(segments, early_s=early_s))
+    early = _normalize(
+        early_floor(segments, early_s=early_s, skip_opening_s=skip_opening_s)
+    )
+    cont = _normalize(continuity_score(segments))
     scores = {
-        spk: 0.7 * share.get(spk, 0.0) + 0.3 * early.get(spk, 0.0) for spk in share
+        spk: (
+            0.60 * share.get(spk, 0.0)
+            + 0.25 * early.get(spk, 0.0)
+            + 0.15 * cont.get(spk, 0.0)
+        )
+        for spk in share
     }
     return scores
 
@@ -123,7 +159,7 @@ def assign_words_midpoint(
                 if d < best_d:
                     best_d = d
                     best = seg.speaker_id
-            if best is not None and best_d <= 0.25:
+            if best is not None and best_d <= 0.55:
                 spk = best
         attached.append((w, spk))
     return attached
@@ -162,11 +198,11 @@ def _collapse_turns(
 
 
 def _is_question_text(text: str) -> bool:
-    if "?" in text:
-        return True
-    # turn-initial WH/aux heuristic on first few tokens
-    head = " ".join(text.split()[:4])
-    return bool(_WH_AUX.search(head))
+    """Align T2 cues with P4 question detector (Phase 10 audit follow-up)."""
+    from classroom_analytics.pipeline.questions import _is_question_utterance
+
+    # T2 scores teacher-like interrogatives; use teacher role rules.
+    return _is_question_utterance(text, role="teacher")
 
 
 def t2_features(
@@ -245,15 +281,31 @@ def identify_teacher(
     rule: TeacherRule = "T1+T2",
     early_s: float = 120.0,
     tie_margin: float = 0.05,
+    unassigned_max_share: float = 0.04,
 ) -> TeacherDecision:
     """
-    Pick exactly one teacher speaker; everyone else is student.
+    Pick at most one teacher speaker.
+
+    Tiny **opening-only / bumper-like** residuals may be ``unassigned``.
+    Small non-opening residuals are labeled ``student`` (Phase 11) so interactive
+    audience turns are not zeroed out of student talk-time.
     """
     if not segments:
-        raise ValueError("empty speaker timeline — cannot identify teacher")
+        # Silent / empty diarization: do not crash the analyze path.
+        return TeacherDecision(
+            teacher_speaker_id="",
+            role_map={},
+            rule="empty_timeline",
+            scores_t1={},
+            scores_t2={},
+            evidence={},
+            confidence=0.0,
+        )
 
-    scores1 = score_t1(segments, early_s=early_s)
+    skip_s = _bumper_skip_s(words)
+    scores1 = score_t1(segments, early_s=early_s, skip_opening_s=skip_s)
     scores2, feats = score_t2(segments, words)
+    share = talk_share(segments)
 
     used_rule: str
     if rule == "T1":
@@ -268,20 +320,50 @@ def identify_teacher(
         teacher = ranked[0][0]
         used_rule = "T1"
         if len(ranked) >= 2 and (ranked[0][1] - ranked[1][1]) <= tie_margin:
-            # choose better T2 among the near-tied top speakers (or global T2 if helpful)
             candidates = {ranked[0][0], ranked[1][0]}
-            # also include global T2 winner if close on T1
             t2_best = _argmax(scores2) if scores2 else teacher
             candidates.add(t2_best)
-            teacher = max(candidates, key=lambda s: (scores2.get(s, 0.0), scores1.get(s, 0.0), s))
+            teacher = max(
+                candidates,
+                key=lambda s: (scores2.get(s, 0.0), scores1.get(s, 0.0), s),
+            )
             used_rule = "T1+T2"
 
-    role_map = {
-        spk: ("teacher" if spk == teacher else "student") for spk in scores1
-    }
-    # include any T2-only speakers
+    # Confidence: gap between top-two T1 scores (1.0 if single speaker).
+    ranked1 = sorted(scores1.items(), key=lambda kv: (-kv[1], kv[0]))
+    if len(ranked1) == 1:
+        confidence = 1.0
+    else:
+        confidence = float(max(0.0, min(1.0, ranked1[0][1] - ranked1[1][1] + 0.5)))
+
+    # Opening mass share per speaker (for bumper-only unassigned).
+    open_mass = early_floor(segments, early_s=45.0, skip_opening_s=0.0)
+    total_open = sum(open_mass.values()) or 1.0
+
+    role_map: dict[str, str] = {}
+    for spk in scores1:
+        if spk == teacher:
+            role_map[spk] = "teacher"
+            continue
+        sp_share = share.get(spk, 0.0)
+        if sp_share <= unassigned_max_share:
+            # Unassigned only if almost all of this speaker's mass is in opening.
+            sp_open = open_mass.get(spk, 0.0)
+            sp_total = sum(
+                seg.duration_s for seg in segments if seg.speaker_id == spk
+            ) or 1e-9
+            opening_frac = sp_open / sp_total
+            if opening_frac >= 0.70 or skip_s > 0 and sp_open / total_open > 0.5:
+                role_map[spk] = "unassigned"
+            else:
+                role_map[spk] = "student"
+        else:
+            role_map[spk] = "student"
     for spk in scores2:
         role_map.setdefault(spk, "student" if spk != teacher else "teacher")
+
+    if skip_s > 0:
+        used_rule = f"{used_rule}+bumper_skip"
 
     return TeacherDecision(
         teacher_speaker_id=teacher,
@@ -290,4 +372,5 @@ def identify_teacher(
         scores_t1=scores1,
         scores_t2=scores2,
         evidence=feats,
+        confidence=confidence,
     )

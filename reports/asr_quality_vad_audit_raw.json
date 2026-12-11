@@ -1,0 +1,1759 @@
+{
+  "note": "Audit uses re-run Silero VAD + existing bench transcripts; no ASR re-inference.",
+  "fixtures": [
+    {
+      "file": "opensource_2spk_30s.wav",
+      "duration_s": 30.0,
+      "sample_rate": 16000,
+      "vad": {
+        "num_intervals": 2,
+        "speech_s": 22.857999999999997,
+        "speech_ratio": 0.7619333333333332,
+        "very_short_lt_0_5s": 1,
+        "short_intervals": [
+          {
+            "start_s": 6.722,
+            "end_s": 7.198,
+            "dur_s": 0.476
+          }
+        ],
+        "gaps_s": [
+          0.41999999999999993
+        ],
+        "gap_mean_s": 0.41999999999999993,
+        "gap_max_s": 0.41999999999999993,
+        "intervals": [
+          {
+            "start_s": 6.722,
+            "end_s": 7.198,
+            "dur_s": 0.476
+          },
+          {
+            "start_s": 7.618,
+            "end_s": 30.0,
+            "dur_s": 22.381999999999998
+          }
+        ]
+      },
+      "padded": {
+        "pad_s": 0.15,
+        "num_intervals": 2,
+        "gated_audio_s": 23.308,
+        "retained_pct_of_file": 77.69333333333334,
+        "retained_pct_of_speech": 101.96867617464348,
+        "intervals": [
+          {
+            "start_s": 6.572,
+            "end_s": 7.348000000000001
+          },
+          {
+            "start_s": 7.468,
+            "end_s": 30.0
+          }
+        ]
+      },
+      "transcripts": {
+        "full_file": {
+          "path": "D:\\aiready9-11\\outputs\\_vad_gated_bench\\vadcmp_full_file_opensource_2spk_30s\\transcript.jsonl",
+          "n_words": 82,
+          "preview": "Hello? Hello. Oh, hello. I didn't know you were there. Neither did I. Okay, I thought, you know, I heard a beep. This is Diane in New Jersey. Um, and I'm Sheila in Texas, originally from Chicago. Oh, I'm originally from Chicago also. I'm in New Jersey now, though. Well, there isn't that much difference. At least, um, you know, they all call me a Yankee down here, so what can I say? Oh, I don't hear that in New Jersey now.",
+          "repeats": [
+            {
+              "type": "bigram",
+              "phrase": "in new",
+              "count": 3
+            },
+            {
+              "type": "bigram",
+              "phrase": "new jersey",
+              "count": 3
+            }
+          ]
+        },
+        "per_segment": {
+          "path": "D:\\aiready9-11\\outputs\\_vad_gated_bench\\vadcmp_per_segment_opensource_2spk_30s\\transcript.jsonl",
+          "n_words": 82,
+          "preview": "Hello. Hello. Oh, hello. I didn't know you were there. Neither did I. Okay, they I thought, you know, I heard a beep. This is Diane in New Jersey. Um, and I'm Sheila in Texas, originally from Chicago. Oh, I'm originally from Chicago also. I'm in New Jersey now though. Well, there isn't that much difference. At least, um, you know, they all call me a Yankee down here, so we'll kind of say. I don't hear that in New Jersey now.",
+          "repeats": [
+            {
+              "type": "bigram",
+              "phrase": "in new",
+              "count": 3
+            },
+            {
+              "type": "bigram",
+              "phrase": "new jersey",
+              "count": 3
+            }
+          ]
+        },
+        "overlap": {
+          "types_both": 50,
+          "types_only_full": 4,
+          "types_only_seg": 4,
+          "only_full_top": [
+            [
+              "oh",
+              1
+            ],
+            [
+              "i",
+              1
+            ],
+            [
+              "what",
+              1
+            ],
+            [
+              "can",
+              1
+            ]
+          ],
+          "only_seg_top": [
+            [
+              "they",
+              1
+            ],
+            [
+              "well",
+              1
+            ],
+            [
+              "kind",
+              1
+            ],
+            [
+              "of",
+              1
+            ]
+          ],
+          "both_top": [
+            [
+              "i",
+              5
+            ],
+            [
+              "in",
+              4
+            ],
+            [
+              "hello",
+              3
+            ],
+            [
+              "know",
+              3
+            ],
+            [
+              "you",
+              3
+            ],
+            [
+              "new",
+              3
+            ],
+            [
+              "jersey",
+              3
+            ],
+            [
+              "im",
+              3
+            ],
+            [
+              "oh",
+              2
+            ],
+            [
+              "there",
+              2
+            ],
+            [
+              "a",
+              2
+            ],
+            [
+              "um",
+              2
+            ],
+            [
+              "originally",
+              2
+            ],
+            [
+              "from",
+              2
+            ],
+            [
+              "chicago",
+              2
+            ],
+            [
+              "now",
+              2
+            ],
+            [
+              "that",
+              2
+            ],
+            [
+              "didnt",
+              1
+            ],
+            [
+              "were",
+              1
+            ],
+            [
+              "neither",
+              1
+            ],
+            [
+              "did",
+              1
+            ],
+            [
+              "okay",
+              1
+            ],
+            [
+              "thought",
+              1
+            ],
+            [
+              "heard",
+              1
+            ],
+            [
+              "beep",
+              1
+            ],
+            [
+              "this",
+              1
+            ],
+            [
+              "is",
+              1
+            ],
+            [
+              "diane",
+              1
+            ],
+            [
+              "and",
+              1
+            ],
+            [
+              "sheila",
+              1
+            ],
+            [
+              "texas",
+              1
+            ],
+            [
+              "also",
+              1
+            ],
+            [
+              "though",
+              1
+            ],
+            [
+              "well",
+              1
+            ],
+            [
+              "isnt",
+              1
+            ],
+            [
+              "much",
+              1
+            ],
+            [
+              "difference",
+              1
+            ],
+            [
+              "at",
+              1
+            ],
+            [
+              "least",
+              1
+            ],
+            [
+              "they",
+              1
+            ]
+          ]
+        }
+      },
+      "boundary": {
+        "per_vad_segment_edges": [
+          {
+            "interval": [
+              6.722,
+              7.198
+            ],
+            "first": {
+              "text": "Hello.",
+              "start_s": 6.752
+            },
+            "last": {
+              "text": "Hello.",
+              "start_s": 6.752
+            },
+            "n_words": 1,
+            "empty_after_asr": false
+          },
+          {
+            "interval": [
+              7.618,
+              30.0
+            ],
+            "first": {
+              "text": "Hello.",
+              "start_s": 7.638
+            },
+            "last": {
+              "text": "now.",
+              "start_s": 29.658
+            },
+            "n_words": 81,
+            "empty_after_asr": false
+          }
+        ],
+        "gated_edge_words": {
+          "near_start": [],
+          "near_end": [
+            {
+              "text": "now.",
+              "start_s": 29.658,
+              "interval": [
+                7.468,
+                30.0
+              ]
+            }
+          ],
+          "outside_intervals": [],
+          "n_near_start": 0,
+          "n_near_end": 1,
+          "n_outside": 0
+        },
+        "full_words_in_silence": {
+          "count": 1,
+          "examples": [
+            {
+              "text": "Hello?",
+              "start_s": 1.93,
+              "end_s": 6.24,
+              "language": "en"
+            }
+          ]
+        },
+        "possible_missed_speech_intervals": []
+      },
+      "language": {
+        "declared_en_tag": "en",
+        "declared_zh_tag": "zh",
+        "declared_auto_tag": "en",
+        "dominant_unsupported_script": null,
+        "script_counts_full": {
+          "LATIN": 311
+        },
+        "script_counts_seg": {
+          "LATIN": 315
+        },
+        "full_word_languages": {
+          "en": 82
+        },
+        "seg_word_languages": {
+          "en": 82
+        },
+        "full_unsupported_word_count": 0,
+        "seg_unsupported_word_count": 0
+      }
+    },
+    {
+      "file": "opensource_2spk_60s.wav",
+      "duration_s": 60.0,
+      "sample_rate": 16000,
+      "vad": {
+        "num_intervals": 15,
+        "speech_s": 32.901999999999994,
+        "speech_ratio": 0.5483666666666666,
+        "very_short_lt_0_5s": 6,
+        "short_intervals": [
+          {
+            "start_s": 15.33,
+            "end_s": 15.742,
+            "dur_s": 0.4120000000000008
+          },
+          {
+            "start_s": 16.898,
+            "end_s": 17.246,
+            "dur_s": 0.347999999999999
+          },
+          {
+            "start_s": 35.778,
+            "end_s": 36.158,
+            "dur_s": 0.38000000000000256
+          },
+          {
+            "start_s": 38.818,
+            "end_s": 39.262,
+            "dur_s": 0.4440000000000026
+          },
+          {
+            "start_s": 44.354,
+            "end_s": 44.702,
+            "dur_s": 0.347999999999999
+          },
+          {
+            "start_s": 46.85,
+            "end_s": 47.198,
+            "dur_s": 0.347999999999999
+          }
+        ],
+        "gaps_s": [
+          0.7400000000000002,
+          7.140000000000001,
+          1.1559999999999988,
+          0.6440000000000019,
+          0.3880000000000017,
+          0.740000000000002,
+          3.460000000000001,
+          2.6599999999999966,
+          5.091999999999999,
+          0.3240000000000052,
+          0.8359999999999985,
+          1.9239999999999995,
+          0.5480000000000018,
+          0.48400000000000176
+        ],
+        "gap_mean_s": 1.8668571428571437,
+        "gap_max_s": 7.140000000000001,
+        "intervals": [
+          {
+            "start_s": 0.962,
+            "end_s": 4.51,
+            "dur_s": 3.548
+          },
+          {
+            "start_s": 5.25,
+            "end_s": 8.19,
+            "dur_s": 2.9399999999999995
+          },
+          {
+            "start_s": 15.33,
+            "end_s": 15.742,
+            "dur_s": 0.4120000000000008
+          },
+          {
+            "start_s": 16.898,
+            "end_s": 17.246,
+            "dur_s": 0.347999999999999
+          },
+          {
+            "start_s": 17.89,
+            "end_s": 21.054,
+            "dur_s": 3.163999999999998
+          },
+          {
+            "start_s": 21.442,
+            "end_s": 25.118,
+            "dur_s": 3.6759999999999984
+          },
+          {
+            "start_s": 25.858,
+            "end_s": 32.318,
+            "dur_s": 6.459999999999997
+          },
+          {
+            "start_s": 35.778,
+            "end_s": 36.158,
+            "dur_s": 0.38000000000000256
+          },
+          {
+            "start_s": 38.818,
+            "end_s": 39.262,
+            "dur_s": 0.4440000000000026
+          },
+          {
+            "start_s": 44.354,
+            "end_s": 44.702,
+            "dur_s": 0.347999999999999
+          },
+          {
+            "start_s": 45.026,
+            "end_s": 46.014,
+            "dur_s": 0.9879999999999995
+          },
+          {
+            "start_s": 46.85,
+            "end_s": 47.198,
+            "dur_s": 0.347999999999999
+          },
+          {
+            "start_s": 49.122,
+            "end_s": 50.846,
+            "dur_s": 1.7239999999999966
+          },
+          {
+            "start_s": 51.394,
+            "end_s": 51.934,
+            "dur_s": 0.5399999999999991
+          },
+          {
+            "start_s": 52.418,
+            "end_s": 60.0,
+            "dur_s": 7.582000000000001
+          }
+        ]
+      },
+      "padded": {
+        "pad_s": 0.15,
+        "num_intervals": 15,
+        "gated_audio_s": 37.25199999999996,
+        "retained_pct_of_file": 62.0866666666666,
+        "retained_pct_of_speech": 113.2210807853625,
+        "intervals": [
+          {
+            "start_s": 0.8119999999999999,
+            "end_s": 4.66
+          },
+          {
+            "start_s": 5.1,
+            "end_s": 8.34
+          },
+          {
+            "start_s": 15.18,
+            "end_s": 15.892000000000001
+          },
+          {
+            "start_s": 16.748,
+            "end_s": 17.395999999999997
+          },
+          {
+            "start_s": 17.740000000000002,
+            "end_s": 21.203999999999997
+          },
+          {
+            "start_s": 21.292,
+            "end_s": 25.267999999999997
+          },
+          {
+            "start_s": 25.708000000000002,
+            "end_s": 32.467999999999996
+          },
+          {
+            "start_s": 35.628,
+            "end_s": 36.308
+          },
+          {
+            "start_s": 38.668,
+            "end_s": 39.412
+          },
+          {
+            "start_s": 44.204,
+            "end_s": 44.852
+          },
+          {
+            "start_s": 44.876000000000005,
+            "end_s": 46.164
+          },
+          {
+            "start_s": 46.7,
+            "end_s": 47.348
+          },
+          {
+            "start_s": 48.972,
+            "end_s": 50.995999999999995
+          },
+          {
+            "start_s": 51.244,
+            "end_s": 52.083999999999996
+          },
+          {
+            "start_s": 52.268,
+            "end_s": 60.0
+          }
+        ]
+      },
+      "transcripts": {
+        "full_file": {
+          "path": "D:\\aiready9-11\\outputs\\_vad_gated_bench\\vadcmp_full_file_opensource_2spk_60s\\transcript.jsonl",
+          "n_words": 2,
+          "preview": "嗯,我今天拿手机录一段都能都能发给你好了。他现在正在和和那个他们在讨论玉米的事情。嗯,对对,这个也可以,但是要转到我们一个格式。呃,如果你要存那个字幕的那个内容,做就是做文文嵌入,然后变成硬斑点的那个向量向量的话,你是存在JSON里吗? 嗯嗯,我还有这样的网站。嗯,好,我明白了。如果是,呃,如果是存在JSON里的话,那我觉得,嗯,我们可以用JSON自己自己做一个字幕,就除了SRT以外,我们可以用JSON自己做一个。",
+          "repeats": []
+        },
+        "per_segment": {
+          "path": "D:\\aiready9-11\\outputs\\_vad_gated_bench\\vadcmp_per_segment_opensource_2spk_60s\\transcript.jsonl",
+          "n_words": 19,
+          "preview": "嗯,我今天打手机录一段,都能都能发给你好了。 What the fuck? Um,他现在正在和和那个他在讨论玉米的事情。 Uh... Fuck. 对对,这个也可以,但是要转到我们一个格式。 呃,如果你要存那个字幕的那个。 内容做就是做点文本嵌入,然后变成inbunding的那个向量,向量的话,你是存在JSON里吗? Oh my. Hmm. Oh. 还有这样的网站 Yeah. 啊,我明白了,如果是。 Uh... 如果是存在JSON里的话,那我觉得,嗯,我们可以用JSON自己自己做一个字幕,就是除了SRT以外,我们可以用JSON去做一个。",
+          "repeats": []
+        },
+        "overlap": {
+          "types_both": 0,
+          "types_only_full": 2,
+          "types_only_seg": 16,
+          "only_full_top": [
+            [
+              "嗯我今天拿手机录一段都能都能发给你好了他现在正在和和那个他们在讨论玉米的事情嗯对对这个也可以但是要转到我们一个格式呃如果你要存那个字幕的那个内容做就是做文文嵌入然后变成硬斑点的那个向量向量的话你是存在json里吗",
+              1
+            ],
+            [
+              "嗯嗯我还有这样的网站嗯好我明白了如果是呃如果是存在json里的话那我觉得嗯我们可以用json自己自己做一个字幕就除了srt以外我们可以用json自己做一个",
+              1
+            ]
+          ],
+          "only_seg_top": [
+            [
+              "fuck",
+              2
+            ],
+            [
+              "uh",
+              2
+            ],
+            [
+              "oh",
+              2
+            ],
+            [
+              "嗯我今天打手机录一段都能都能发给你好了",
+              1
+            ],
+            [
+              "what",
+              1
+            ],
+            [
+              "the",
+              1
+            ],
+            [
+              "um他现在正在和和那个他在讨论玉米的事情",
+              1
+            ],
+            [
+              "对对这个也可以但是要转到我们一个格式",
+              1
+            ],
+            [
+              "呃如果你要存那个字幕的那个",
+              1
+            ],
+            [
+              "内容做就是做点文本嵌入然后变成inbunding的那个向量向量的话你是存在json里吗",
+              1
+            ],
+            [
+              "my",
+              1
+            ],
+            [
+              "hmm",
+              1
+            ],
+            [
+              "还有这样的网站",
+              1
+            ],
+            [
+              "yeah",
+              1
+            ],
+            [
+              "啊我明白了如果是",
+              1
+            ],
+            [
+              "如果是存在json里的话那我觉得嗯我们可以用json自己自己做一个字幕就是除了srt以外我们可以用json去做一个",
+              1
+            ]
+          ],
+          "both_top": []
+        }
+      },
+      "boundary": {
+        "per_vad_segment_edges": [
+          {
+            "interval": [
+              0.962,
+              4.51
+            ],
+            "first": {
+              "text": "What",
+              "start_s": 3.372
+            },
+            "last": {
+              "text": "fuck?",
+              "start_s": 3.612
+            },
+            "n_words": 3,
+            "empty_after_asr": false
+          },
+          {
+            "interval": [
+              5.25,
+              8.19
+            ],
+            "first": {
+              "text": "Um,他现在正在和和那个他在讨论玉米的事情。",
+              "start_s": 5.26
+            },
+            "last": {
+              "text": "Um,他现在正在和和那个他在讨论玉米的事情。",
+              "start_s": 5.26
+            },
+            "n_words": 1,
+            "empty_after_asr": false
+          },
+          {
+            "interval": [
+              15.33,
+              15.742
+            ],
+            "first": {
+              "text": "Uh...",
+              "start_s": 15.34
+            },
+            "last": {
+              "text": "Uh...",
+              "start_s": 15.34
+            },
+            "n_words": 1,
+            "empty_after_asr": false
+          },
+          {
+            "interval": [
+              16.898,
+              17.246
+            ],
+            "first": null,
+            "last": null,
+            "n_words": 0,
+            "empty_after_asr": true
+          },
+          {
+            "interval": [
+              17.89,
+              21.054
+            ],
+            "first": {
+              "text": "对对,这个也可以,但是要转到我们一个格式。",
+              "start_s": 17.9
+            },
+            "last": {
+              "text": "对对,这个也可以,但是要转到我们一个格式。",
+              "start_s": 17.9
+            },
+            "n_words": 1,
+            "empty_after_asr": false
+          },
+          {
+            "interval": [
+              21.442,
+              25.118
+            ],
+            "first": {
+              "text": "呃,如果你要存那个字幕的那个。",
+              "start_s": 21.452
+            },
+            "last": {
+              "text": "呃,如果你要存那个字幕的那个。",
+              "start_s": 21.452
+            },
+            "n_words": 1,
+            "empty_after_asr": false
+          },
+          {
+            "interval": [
+              25.858,
+              32.318
+            ],
+            "first": {
+              "text": "内容做就是做点文本嵌入,然后变成inbunding的那个向量,向量的话,你是存在JSON里吗?",
+              "start_s": 25.868
+            },
+            "last": {
+              "text": "内容做就是做点文本嵌入,然后变成inbunding的那个向量,向量的话,你是存在JSON里吗?",
+              "start_s": 25.868
+            },
+            "n_words": 1,
+            "empty_after_asr": false
+          },
+          {
+            "interval": [
+              35.778,
+              36.158
+            ],
+            "first": {
+              "text": "Oh",
+              "start_s": 35.788
+            },
+            "last": {
+              "text": "my.",
+              "start_s": 35.948
+            },
+            "n_words": 2,
+            "empty_after_asr": false
+          },
+          {
+            "interval": [
+              38.818,
+              39.262
+            ],
+            "first": {
+              "text": "Hmm.",
+              "start_s": 38.838
+            },
+            "last": {
+              "text": "Hmm.",
+              "start_s": 38.838
+            },
+            "n_words": 1,
+            "empty_after_asr": false
+          },
+          {
+            "interval": [
+              44.354,
+              44.702
+            ],
+            "first": {
+              "text": "Oh.",
+              "start_s": 44.364
+            },
+            "last": {
+              "text": "Oh.",
+              "start_s": 44.364
+            },
+            "n_words": 1,
+            "empty_after_asr": false
+          },
+          {
+            "interval": [
+              45.026,
+              46.014
+            ],
+            "first": null,
+            "last": null,
+            "n_words": 0,
+            "empty_after_asr": true
+          },
+          {
+            "interval": [
+              46.85,
+              47.198
+            ],
+            "first": {
+              "text": "Yeah.",
+              "start_s": 46.86
+            },
+            "last": {
+              "text": "Yeah.",
+              "start_s": 46.86
+            },
+            "n_words": 1,
+            "empty_after_asr": false
+          },
+          {
+            "interval": [
+              49.122,
+              50.846
+            ],
+            "first": {
+              "text": "啊,我明白了,如果是。",
+              "start_s": 49.132
+            },
+            "last": {
+              "text": "啊,我明白了,如果是。",
+              "start_s": 49.132
+            },
+            "n_words": 1,
+            "empty_after_asr": false
+          },
+          {
+            "interval": [
+              51.394,
+              51.934
+            ],
+            "first": {
+              "text": "Uh...",
+              "start_s": 51.424
+            },
+            "last": {
+              "text": "Uh...",
+              "start_s": 51.424
+            },
+            "n_words": 1,
+            "empty_after_asr": false
+          },
+          {
+            "interval": [
+              52.418,
+              60.0
+            ],
+            "first": {
+              "text": "如果是存在JSON里的话,那我觉得,嗯,我们可以用JSON自己自己做一个字幕,就是除了SRT以外,我们可以用JSON去做一个。",
+              "start_s": 52.428
+            },
+            "last": {
+              "text": "如果是存在JSON里的话,那我觉得,嗯,我们可以用JSON自己自己做一个字幕,就是除了SRT以外,我们可以用JSON去做一个。",
+              "start_s": 52.428
+            },
+            "n_words": 1,
+            "empty_after_asr": false
+          }
+        ],
+        "gated_edge_words": {
+          "near_start": [
+            {
+              "text": "Fuck.",
+              "start_s": 16.748,
+              "interval": [
+                16.748,
+                17.395999999999997
+              ]
+            },
+            {
+              "text": "Oh",
+              "start_s": 35.788,
+              "interval": [
+                35.628,
+                36.308
+              ]
+            },
+            {
+              "text": "Oh.",
+              "start_s": 44.364,
+              "interval": [
+                44.204,
+                44.852
+              ]
+            },
+            {
+              "text": "Yeah.",
+              "start_s": 46.86,
+              "interval": [
+                46.7,
+                47.348
+              ]
+            }
+          ],
+          "near_end": [],
+          "outside_intervals": [],
+          "n_near_start": 4,
+          "n_near_end": 0,
+          "n_outside": 0
+        },
+        "full_words_in_silence": {
+          "count": 2,
+          "examples": [
+            {
+              "text": "嗯,我今天拿手机录一段都能都能发给你好了。他现在正在和和那个他们在讨论玉米的事情。嗯,对对,这个也可以,但是要转到我们一个格式。呃,如果你要存那个字幕的那个内容,做就是做文文嵌入,然后变成硬斑点的那个向量向量的话,你是存在JSON里吗?",
+              "start_s": 0.8,
+              "end_s": 32.24,
+              "language": "en"
+            },
+            {
+              "text": "嗯嗯,我还有这样的网站。嗯,好,我明白了。如果是,呃,如果是存在JSON里的话,那我觉得,嗯,我们可以用JSON自己自己做一个字幕,就除了SRT以外,我们可以用JSON自己做一个。",
+              "start_s": 35.76,
+              "end_s": 59.92,
+              "language": "en"
+            }
+          ]
+        },
+        "possible_missed_speech_intervals": []
+      },
+      "language": {
+        "declared_en_tag": "en",
+        "declared_zh_tag": "zh",
+        "declared_auto_tag": "en",
+        "dominant_unsupported_script": null,
+        "script_counts_full": {
+          "CJK": 164,
+          "LATIN": 19
+        },
+        "script_counts_seg": {
+          "CJK": 155,
+          "LATIN": 62
+        },
+        "full_word_languages": {
+          "en": 2
+        },
+        "seg_word_languages": {
+          "en": 19
+        },
+        "full_unsupported_word_count": 0,
+        "seg_unsupported_word_count": 0
+      }
+    },
+    {
+      "file": "opensource_3spk_40s.wav",
+      "duration_s": 39.9733125,
+      "sample_rate": 16000,
+      "vad": {
+        "num_intervals": 7,
+        "speech_s": 14.251312500000001,
+        "speech_ratio": 0.35652067864028036,
+        "very_short_lt_0_5s": 1,
+        "short_intervals": [
+          {
+            "start_s": 4.386,
+            "end_s": 4.862,
+            "dur_s": 0.476
+          }
+        ],
+        "gaps_s": [
+          10.628,
+          1.5079999999999991,
+          1.0919999999999987,
+          3.9400000000000013,
+          3.3320000000000007,
+          0.8359999999999985
+        ],
+        "gap_mean_s": 3.5559999999999996,
+        "gap_max_s": 10.628,
+        "intervals": [
+          {
+            "start_s": 4.386,
+            "end_s": 4.862,
+            "dur_s": 0.476
+          },
+          {
+            "start_s": 15.49,
+            "end_s": 16.414,
+            "dur_s": 0.9240000000000013
+          },
+          {
+            "start_s": 17.922,
+            "end_s": 19.422,
+            "dur_s": 1.5
+          },
+          {
+            "start_s": 20.514,
+            "end_s": 21.502,
+            "dur_s": 0.9879999999999995
+          },
+          {
+            "start_s": 25.442,
+            "end_s": 27.326,
+            "dur_s": 1.8840000000000003
+          },
+          {
+            "start_s": 30.658,
+            "end_s": 34.334,
+            "dur_s": 3.676000000000002
+          },
+          {
+            "start_s": 35.17,
+            "end_s": 39.9733125,
+            "dur_s": 4.803312499999997
+          }
+        ]
+      },
+      "padded": {
+        "pad_s": 0.15,
+        "num_intervals": 7,
+        "gated_audio_s": 16.201312499999986,
+        "retained_pct_of_file": 40.5303225745927,
+        "retained_pct_of_speech": 113.68295025458171,
+        "intervals": [
+          {
+            "start_s": 4.236,
+            "end_s": 5.0120000000000005
+          },
+          {
+            "start_s": 15.34,
+            "end_s": 16.564
+          },
+          {
+            "start_s": 17.772000000000002,
+            "end_s": 19.572
+          },
+          {
+            "start_s": 20.364,
+            "end_s": 21.651999999999997
+          },
+          {
+            "start_s": 25.292,
+            "end_s": 27.476
+          },
+          {
+            "start_s": 30.508000000000003,
+            "end_s": 34.484
+          },
+          {
+            "start_s": 35.02,
+            "end_s": 39.9733125
+          }
+        ]
+      },
+      "transcripts": {
+        "full_file": {
+          "path": "D:\\aiready9-11\\outputs\\_vad_gated_bench\\vadcmp_full_file_opensource_3spk_40s\\transcript.jsonl",
+          "n_words": 294,
+          "preview": "I think that's all. I think I'm gonna stop. I'm gonna stop. I'm gonna stop. I'm gonna stop. In fact, just grit to get it up that way. This is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, th",
+          "repeats": [
+            {
+              "type": "consecutive_token",
+              "token": "the",
+              "count": 3
+            },
+            {
+              "type": "consecutive_token",
+              "token": "the",
+              "count": 3
+            },
+            {
+              "type": "consecutive_token",
+              "token": "this",
+              "count": 7
+            },
+            {
+              "type": "consecutive_token",
+              "token": "this",
+              "count": 41
+            },
+            {
+              "type": "bigram",
+              "phrase": "im gonna",
+              "count": 4
+            },
+            {
+              "type": "bigram",
+              "phrase": "gonna stop",
+              "count": 4
+            },
+            {
+              "type": "bigram",
+              "phrase": "stop im",
+              "count": 3
+            },
+            {
+              "type": "bigram",
+              "phrase": "this is",
+              "count": 69
+            },
+            {
+              "type": "bigram",
+              "phrase": "is the",
+              "count": 69
+            },
+            {
+              "type": "bigram",
+              "phrase": "the this",
+              "count": 71
+            },
+            {
+              "type": "bigram",
+              "phrase": "the the",
+              "count": 7
+            },
+            {
+              "type": "bigram",
+              "phrase": "this this",
+              "count": 46
+            },
+            {
+              "type": "bigram",
+              "phrase": "this the",
+              "count": 3
+            }
+          ]
+        },
+        "per_segment": {
+          "path": "D:\\aiready9-11\\outputs\\_vad_gated_bench\\vadcmp_per_segment_opensource_3spk_40s\\transcript.jsonl",
+          "n_words": 24,
+          "preview": "Myself. Go, I. Oh, Gingylo, I'm gonna cut that. Oh, more, more. これ以上姉さん侮辱したら許さない。 Got the... あと, it's gonna stop. So, so, please don't look.",
+          "repeats": []
+        },
+        "overlap": {
+          "types_both": 6,
+          "types_only_full": 19,
+          "types_only_seg": 14,
+          "only_full_top": [
+            [
+              "this",
+              118
+            ],
+            [
+              "the",
+              78
+            ],
+            [
+              "is",
+              69
+            ],
+            [
+              "im",
+              3
+            ],
+            [
+              "stop",
+              3
+            ],
+            [
+              "think",
+              2
+            ],
+            [
+              "gonna",
+              2
+            ],
+            [
+              "i",
+              1
+            ],
+            [
+              "thats",
+              1
+            ],
+            [
+              "all",
+              1
+            ],
+            [
+              "in",
+              1
+            ],
+            [
+              "fact",
+              1
+            ],
+            [
+              "just",
+              1
+            ],
+            [
+              "grit",
+              1
+            ],
+            [
+              "to",
+              1
+            ],
+            [
+              "get",
+              1
+            ],
+            [
+              "it",
+              1
+            ],
+            [
+              "up",
+              1
+            ],
+            [
+              "way",
+              1
+            ]
+          ],
+          "only_seg_top": [
+            [
+              "oh",
+              2
+            ],
+            [
+              "more",
+              2
+            ],
+            [
+              "so",
+              2
+            ],
+            [
+              "myself",
+              1
+            ],
+            [
+              "go",
+              1
+            ],
+            [
+              "gingylo",
+              1
+            ],
+            [
+              "cut",
+              1
+            ],
+            [
+              "これ以上姉さん侮辱したら許さない",
+              1
+            ],
+            [
+              "got",
+              1
+            ],
+            [
+              "あと",
+              1
+            ],
+            [
+              "its",
+              1
+            ],
+            [
+              "please",
+              1
+            ],
+            [
+              "dont",
+              1
+            ],
+            [
+              "look",
+              1
+            ]
+          ],
+          "both_top": [
+            [
+              "gonna",
+              2
+            ],
+            [
+              "i",
+              1
+            ],
+            [
+              "im",
+              1
+            ],
+            [
+              "stop",
+              1
+            ],
+            [
+              "that",
+              1
+            ],
+            [
+              "the",
+              1
+            ]
+          ]
+        }
+      },
+      "boundary": {
+        "per_vad_segment_edges": [
+          {
+            "interval": [
+              4.386,
+              4.862
+            ],
+            "first": null,
+            "last": null,
+            "n_words": 0,
+            "empty_after_asr": true
+          },
+          {
+            "interval": [
+              15.49,
+              16.414
+            ],
+            "first": {
+              "text": "Go,",
+              "start_s": 15.5
+            },
+            "last": {
+              "text": "I.",
+              "start_s": 15.99
+            },
+            "n_words": 2,
+            "empty_after_asr": false
+          },
+          {
+            "interval": [
+              17.922,
+              19.422
+            ],
+            "first": {
+              "text": "Oh,",
+              "start_s": 17.932
+            },
+            "last": {
+              "text": "that.",
+              "start_s": 19.052
+            },
+            "n_words": 6,
+            "empty_after_asr": false
+          },
+          {
+            "interval": [
+              20.514,
+              21.502
+            ],
+            "first": {
+              "text": "Oh,",
+              "start_s": 20.524
+            },
+            "last": {
+              "text": "more.",
+              "start_s": 21.244
+            },
+            "n_words": 3,
+            "empty_after_asr": false
+          },
+          {
+            "interval": [
+              25.442,
+              27.326
+            ],
+            "first": null,
+            "last": null,
+            "n_words": 0,
+            "empty_after_asr": true
+          },
+          {
+            "interval": [
+              30.658,
+              34.334
+            ],
+            "first": {
+              "text": "Got",
+              "start_s": 30.668
+            },
+            "last": {
+              "text": "look.",
+              "start_s": 33.548
+            },
+            "n_words": 11,
+            "empty_after_asr": false
+          },
+          {
+            "interval": [
+              35.17,
+              39.9733125
+            ],
+            "first": null,
+            "last": null,
+            "n_words": 0,
+            "empty_after_asr": true
+          }
+        ],
+        "gated_edge_words": {
+          "near_start": [
+            {
+              "text": "Myself.",
+              "start_s": 4.236,
+              "interval": [
+                4.236,
+                5.0120000000000005
+              ]
+            },
+            {
+              "text": "Got",
+              "start_s": 30.668,
+              "interval": [
+                30.508000000000003,
+                34.484
+              ]
+            }
+          ],
+          "near_end": [],
+          "outside_intervals": [],
+          "n_near_start": 2,
+          "n_near_end": 0,
+          "n_outside": 0
+        },
+        "full_words_in_silence": {
+          "count": 165,
+          "examples": [
+            {
+              "text": "I",
+              "start_s": 0.0,
+              "end_s": 0.08,
+              "language": "en"
+            },
+            {
+              "text": "think",
+              "start_s": 0.16,
+              "end_s": 0.24,
+              "language": "en"
+            },
+            {
+              "text": "that's",
+              "start_s": 0.24,
+              "end_s": 0.4,
+              "language": "en"
+            },
+            {
+              "text": "all.",
+              "start_s": 0.4,
+              "end_s": 0.56,
+              "language": "en"
+            },
+            {
+              "text": "I",
+              "start_s": 0.56,
+              "end_s": 0.64,
+              "language": "en"
+            },
+            {
+              "text": "think",
+              "start_s": 0.64,
+              "end_s": 0.72,
+              "language": "en"
+            },
+            {
+              "text": "I'm",
+              "start_s": 0.72,
+              "end_s": 0.8,
+              "language": "en"
+            },
+            {
+              "text": "gonna",
+              "start_s": 0.8,
+              "end_s": 0.88,
+              "language": "en"
+            },
+            {
+              "text": "stop.",
+              "start_s": 0.88,
+              "end_s": 0.96,
+              "language": "en"
+            },
+            {
+              "text": "I'm",
+              "start_s": 0.96,
+              "end_s": 1.04,
+              "language": "en"
+            },
+            {
+              "text": "gonna",
+              "start_s": 1.12,
+              "end_s": 1.2,
+              "language": "en"
+            },
+            {
+              "text": "stop.",
+              "start_s": 1.2,
+              "end_s": 1.28,
+              "language": "en"
+            },
+            {
+              "text": "I'm",
+              "start_s": 2.72,
+              "end_s": 2.96,
+              "language": "en"
+            },
+            {
+              "text": "gonna",
+              "start_s": 3.12,
+              "end_s": 3.2,
+              "language": "en"
+            },
+            {
+              "text": "stop.",
+              "start_s": 3.2,
+              "end_s": 3.28,
+              "language": "en"
+            },
+            {
+              "text": "I'm",
+              "start_s": 3.28,
+              "end_s": 3.36,
+              "language": "en"
+            },
+            {
+              "text": "gonna",
+              "start_s": 3.36,
+              "end_s": 3.44,
+              "language": "en"
+            },
+            {
+              "text": "stop.",
+              "start_s": 3.44,
+              "end_s": 3.52,
+              "language": "en"
+            },
+            {
+              "text": "In",
+              "start_s": 3.52,
+              "end_s": 3.6,
+              "language": "en"
+            },
+            {
+              "text": "fact,",
+              "start_s": 3.6,
+              "end_s": 3.68,
+              "language": "en"
+            },
+            {
+              "text": "just",
+              "start_s": 3.68,
+              "end_s": 3.76,
+              "language": "en"
+            },
+            {
+              "text": "grit",
+              "start_s": 4.08,
+              "end_s": 4.16,
+              "language": "en"
+            },
+            {
+              "text": "to",
+              "start_s": 4.16,
+              "end_s": 4.24,
+              "language": "en"
+            },
+            {
+              "text": "get",
+              "start_s": 4.24,
+              "end_s": 4.32,
+              "language": "en"
+            },
+            {
+              "text": "it",
+              "start_s": 4.32,
+              "end_s": 4.4,
+              "language": "en"
+            },
+            {
+              "text": "the,",
+              "start_s": 5.28,
+              "end_s": 5.36,
+              "language": "en"
+            },
+            {
+              "text": "this",
+              "start_s": 5.36,
+              "end_s": 5.44,
+              "language": "en"
+            },
+            {
+              "text": "is",
+              "start_s": 5.44,
+              "end_s": 5.52,
+              "language": "en"
+            },
+            {
+              "text": "the,",
+              "start_s": 5.52,
+              "end_s": 5.6,
+              "language": "en"
+            },
+            {
+              "text": "this",
+              "start_s": 5.6,
+              "end_s": 5.68,
+              "language": "en"
+            },
+            {
+              "text": "is",
+              "start_s": 5.68,
+              "end_s": 5.76,
+              "language": "en"
+            },
+            {
+              "text": "the,",
+              "start_s": 5.76,
+              "end_s": 5.84,
+              "language": "en"
+            },
+            {
+              "text": "this",
+              "start_s": 5.92,
+              "end_s": 6.0,
+              "language": "en"
+            },
+            {
+              "text": "is",
+              "start_s": 6.0,
+              "end_s": 6.08,
+              "language": "en"
+            },
+            {
+              "text": "the,",
+              "start_s": 6.08,
+              "end_s": 6.16,
+              "language": "en"
+            },
+            {
+              "text": "this",
+              "start_s": 6.16,
+              "end_s": 6.24,
+              "language": "en"
+            },
+            {
+              "text": "is",
+              "start_s": 6.24,
+              "end_s": 6.4,
+              "language": "en"
+            },
+            {
+              "text": "the,",
+              "start_s": 6.4,
+              "end_s": 6.48,
+              "language": "en"
+            },
+            {
+              "text": "this",
+              "start_s": 6.48,
+              "end_s": 6.56,
+              "language": "en"
+            },
+            {
+              "text": "is",
+              "start_s": 6.56,
+              "end_s": 6.64,
+              "language": "en"
+            }
+          ]
+        },
+        "possible_missed_speech_intervals": [
+          {
+            "interval": [
+              35.17,
+              39.9733125
+            ],
+            "full_words": [
+              "this,",
+              "this,",
+              "this,",
+              "this,",
+              "this,",
+              "this,",
+              "this,",
+              "this,",
+              "this,",
+              "this,",
+              "this,",
+              "this,"
+            ],
+            "n_full": 35
+          }
+        ]
+      },
+      "language": {
+        "declared_en_tag": "en",
+        "declared_zh_tag": "zh",
+        "declared_auto_tag": "en",
+        "dominant_unsupported_script": null,
+        "script_counts_full": {
+          "LATIN": 941
+        },
+        "script_counts_seg": {
+          "LATIN": 78,
+          "HIRAGANA": 12,
+          "CJK": 6
+        },
+        "full_word_languages": {
+          "en": 294
+        },
+        "seg_word_languages": {
+          "en": 24
+        },
+        "full_unsupported_word_count": 0,
+        "seg_unsupported_word_count": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,404 @@
+{
+  "phase": "7",
+  "status": "measured_complete",
+  "compiled_at_utc": "2026-12-10T11:55:23.024689+00:00",
+  "device": "cpu",
+  "asr_mode": "full_file",
+  "asr_model": "nano",
+  "clip_seconds": 600,
+  "fabricated_scores": false,
+  "der_note": "DER-like is project frame-based; do not equate to NIST DER.",
+  "recordings": {
+    "yt_rec_a": {
+      "profile": "teacher_led",
+      "clip_duration_s": 600,
+      "labels": "OCW-SRT transcript-derived (not model predictions)",
+      "auto": {
+        "result_json": "D:/aiready9-11/outputs/yt_rec_a/result.json",
+        "eval_json": "D:/aiready9-11/results/phase7_yt_rec_a_auto/yt_rec_a_eval.json",
+        "audio_duration_s": 600.0,
+        "pipeline_realtime_factor": 4.734177085333331,
+        "eval_realtime_factor": 4.5062706031666675,
+        "speaker_count_pred": 2,
+        "speaker_count_gt": 1,
+        "speaker_count_error": 1,
+        "speaker_count_method": "agglomerative_silhouette",
+        "der_like": 0.260106196000074,
+        "der_components": {
+          "false_alarm": 0.007437420214242105,
+          "miss": 0.22343712419751716,
+          "speaker_error": 0.029231651588314738,
+          "total_gt_speech_frames": 54051.0,
+          "collar_s": 0.25
+        },
+        "der_caveat": "Project frame-based DER-like score; not NIST DER.",
+        "teacher_talk_pred_s": 412.821,
+        "teacher_talk_gt_s": 547.64,
+        "teacher_talk_abs_error_s": 134.81899999999996,
+        "teacher_talk_rel_error": 0.24618179826163167,
+        "questions_teacher": {
+          "precision": 0.17647058823529413,
+          "recall": 0.6,
+          "f1": 0.2727272727272727,
+          "tp": 3,
+          "fp": 14,
+          "fn": 2
+        },
+        "questions_student": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 1,
+          "fn": 0
+        },
+        "teacher_rule": "T1",
+        "mapping": {
+          "SPK_01": "T"
+        },
+        "pipeline_talk": {
+          "teacher_talk_s": 412.821,
+          "student_talk_s": 18.553,
+          "silence_s": 168.626,
+          "teacher_talk_pct": 68.804,
+          "student_talk_pct": 3.092,
+          "silence_pct": 28.104,
+          "questions_teacher": 17,
+          "questions_student": 1
+        },
+        "n_speakers_pipeline": 2,
+        "n_questions_pipeline": 18
+      },
+      "fixed2": {
+        "result_json": "D:/aiready9-11/outputs/phase7/yt_rec_a_fixed2/yt_rec_a/result.json",
+        "eval_json": "D:/aiready9-11/results/phase7_yt_rec_a_fixed2/yt_rec_a_eval.json",
+        "audio_duration_s": 600.0,
+        "pipeline_realtime_factor": 3.5007309968333358,
+        "eval_realtime_factor": 3.106250855333334,
+        "speaker_count_pred": 2,
+        "speaker_count_gt": 1,
+        "speaker_count_error": 1,
+        "speaker_count_method": "fixed_k2",
+        "der_like": 0.260106196000074,
+        "der_components": {
+          "false_alarm": 0.007437420214242105,
+          "miss": 0.22343712419751716,
+          "speaker_error": 0.029231651588314738,
+          "total_gt_speech_frames": 54051.0,
+          "collar_s": 0.25
+        },
+        "der_caveat": "Project frame-based DER-like score; not NIST DER.",
+        "teacher_talk_pred_s": 412.821,
+        "teacher_talk_gt_s": 547.64,
+        "teacher_talk_abs_error_s": 134.81899999999996,
+        "teacher_talk_rel_error": 0.24618179826163167,
+        "questions_teacher": {
+          "precision": 0.17647058823529413,
+          "recall": 0.6,
+          "f1": 0.2727272727272727,
+          "tp": 3,
+          "fp": 14,
+          "fn": 2
+        },
+        "questions_student": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 1,
+          "fn": 0
+        },
+        "teacher_rule": "T1",
+        "mapping": {
+          "SPK_01": "T"
+        },
+        "pipeline_talk": {
+          "teacher_talk_s": 412.821,
+          "student_talk_s": 18.553,
+          "silence_s": 168.626,
+          "teacher_talk_pct": 68.804,
+          "student_talk_pct": 3.092,
+          "silence_pct": 28.104,
+          "questions_teacher": 17,
+          "questions_student": 1
+        },
+        "n_speakers_pipeline": 2,
+        "n_questions_pipeline": 18
+      },
+      "ablation_a1": {
+        "speaker_count_auto": 2,
+        "speaker_count_fixed2": 2,
+        "der_like_auto": 0.260106196000074,
+        "der_like_fixed2": 0.260106196000074,
+        "teacher_talk_abs_error_auto": 134.81899999999996,
+        "teacher_talk_abs_error_fixed2": 134.81899999999996,
+        "q_teacher_f1_auto": 0.2727272727272727,
+        "q_teacher_f1_fixed2": 0.2727272727272727,
+        "q_student_f1_auto": 0.0,
+        "q_student_f1_fixed2": 0.0
+      }
+    },
+    "yt_rec_b": {
+      "profile": "interactive_qa",
+      "clip_duration_s": 600,
+      "labels": "OCW-SRT transcript-derived (not model predictions)",
+      "auto": {
+        "result_json": "D:/aiready9-11/outputs/phase7/yt_rec_b_auto/yt_rec_b/result.json",
+        "eval_json": "D:/aiready9-11/results/phase7_yt_rec_b_auto/yt_rec_b_eval.json",
+        "audio_duration_s": 600.0,
+        "pipeline_realtime_factor": 5.089946313833334,
+        "eval_realtime_factor": 4.341064798999996,
+        "speaker_count_pred": 2,
+        "speaker_count_gt": 3,
+        "speaker_count_error": -1,
+        "speaker_count_method": "agglomerative_silhouette",
+        "der_like": 0.32608643658367414,
+        "der_components": {
+          "false_alarm": 0.012747841477123245,
+          "miss": 0.31309942359666115,
+          "speaker_error": 0.00023917150988974194,
+          "total_gt_speech_frames": 41811.0,
+          "collar_s": 0.25
+        },
+        "der_caveat": "Project frame-based DER-like score; not NIST DER.",
+        "teacher_talk_pred_s": 297.58,
+        "teacher_talk_gt_s": 408.79,
+        "teacher_talk_abs_error_s": 111.21000000000004,
+        "teacher_talk_rel_error": 0.2720467721813157,
+        "questions_teacher": {
+          "precision": 0.47368421052631576,
+          "recall": 1.0,
+          "f1": 0.6428571428571429,
+          "tp": 18,
+          "fp": 20,
+          "fn": 0
+        },
+        "questions_student": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 2
+        },
+        "teacher_rule": "T1",
+        "mapping": {
+          "SPK_00": "S1",
+          "SPK_01": "T"
+        },
+        "pipeline_talk": {
+          "teacher_talk_s": 297.58,
+          "student_talk_s": 5.22,
+          "silence_s": 294.852,
+          "teacher_talk_pct": 49.597,
+          "student_talk_pct": 0.87,
+          "silence_pct": 49.142,
+          "questions_teacher": 38,
+          "questions_student": 0
+        },
+        "n_speakers_pipeline": 2,
+        "n_questions_pipeline": 38
+      },
+      "fixed2": {
+        "result_json": "D:/aiready9-11/outputs/phase7/yt_rec_b_fixed2/yt_rec_b/result.json",
+        "eval_json": "D:/aiready9-11/results/phase7_yt_rec_b_fixed2/yt_rec_b_eval.json",
+        "audio_duration_s": 600.0,
+        "pipeline_realtime_factor": 4.640983170166668,
+        "eval_realtime_factor": 4.439050633166662,
+        "speaker_count_pred": 2,
+        "speaker_count_gt": 3,
+        "speaker_count_error": -1,
+        "speaker_count_method": "fixed_k2",
+        "der_like": 0.32608643658367414,
+        "der_components": {
+          "false_alarm": 0.012747841477123245,
+          "miss": 0.31309942359666115,
+          "speaker_error": 0.00023917150988974194,
+          "total_gt_speech_frames": 41811.0,
+          "collar_s": 0.25
+        },
+        "der_caveat": "Project frame-based DER-like score; not NIST DER.",
+        "teacher_talk_pred_s": 297.58,
+        "teacher_talk_gt_s": 408.79,
+        "teacher_talk_abs_error_s": 111.21000000000004,
+        "teacher_talk_rel_error": 0.2720467721813157,
+        "questions_teacher": {
+          "precision": 0.47368421052631576,
+          "recall": 1.0,
+          "f1": 0.6428571428571429,
+          "tp": 18,
+          "fp": 20,
+          "fn": 0
+        },
+        "questions_student": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 2
+        },
+        "teacher_rule": "T1",
+        "mapping": {
+          "SPK_00": "S1",
+          "SPK_01": "T"
+        },
+        "pipeline_talk": {
+          "teacher_talk_s": 297.58,
+          "student_talk_s": 5.22,
+          "silence_s": 294.852,
+          "teacher_talk_pct": 49.597,
+          "student_talk_pct": 0.87,
+          "silence_pct": 49.142,
+          "questions_teacher": 38,
+          "questions_student": 0
+        },
+        "n_speakers_pipeline": 2,
+        "n_questions_pipeline": 38
+      },
+      "ablation_a1": {
+        "speaker_count_auto": 2,
+        "speaker_count_fixed2": 2,
+        "der_like_auto": 0.32608643658367414,
+        "der_like_fixed2": 0.32608643658367414,
+        "teacher_talk_abs_error_auto": 111.21000000000004,
+        "teacher_talk_abs_error_fixed2": 111.21000000000004,
+        "q_teacher_f1_auto": 0.6428571428571429,
+        "q_teacher_f1_fixed2": 0.6428571428571429,
+        "q_student_f1_auto": 0.0,
+        "q_student_f1_fixed2": 0.0
+      }
+    },
+    "yt_rec_c": {
+      "profile": "multi_speaker_discussion",
+      "clip_duration_s": 600,
+      "labels": "OCW-SRT transcript-derived (not model predictions)",
+      "auto": {
+        "result_json": "D:/aiready9-11/outputs/phase7/yt_rec_c_auto/yt_rec_c/result.json",
+        "eval_json": "D:/aiready9-11/results/phase7_yt_rec_c_auto/yt_rec_c_eval.json",
+        "audio_duration_s": 600.021,
+        "pipeline_realtime_factor": 3.8867103684754563,
+        "eval_realtime_factor": 3.645000387215415,
+        "speaker_count_pred": 3,
+        "speaker_count_gt": 2,
+        "speaker_count_error": 1,
+        "speaker_count_method": "agglomerative_silhouette",
+        "der_like": 0.3540830335575135,
+        "der_components": {
+          "false_alarm": 0.0314199815789931,
+          "miss": 0.292928766313887,
+          "speaker_error": 0.029734285664633403,
+          "total_gt_speech_frames": 57543.0,
+          "collar_s": 0.25
+        },
+        "der_caveat": "Project frame-based DER-like score; not NIST DER.",
+        "teacher_talk_pred_s": 378.02,
+        "teacher_talk_gt_s": 502.5,
+        "teacher_talk_abs_error_s": 124.48000000000002,
+        "teacher_talk_rel_error": 0.2477213930348259,
+        "questions_teacher": {
+          "precision": 0.038461538461538464,
+          "recall": 1.0,
+          "f1": 0.07407407407407407,
+          "tp": 1,
+          "fp": 25,
+          "fn": 0
+        },
+        "questions_student": {
+          "precision": 0.4,
+          "recall": 1.0,
+          "f1": 0.5714285714285715,
+          "tp": 2,
+          "fp": 3,
+          "fn": 0
+        },
+        "teacher_rule": "T1",
+        "mapping": {
+          "SPK_00": "S1",
+          "SPK_01": "T"
+        },
+        "pipeline_talk": {
+          "teacher_talk_s": 378.02,
+          "student_talk_s": 47.72,
+          "silence_s": 171.437,
+          "teacher_talk_pct": 63.001,
+          "student_talk_pct": 7.953,
+          "silence_pct": 28.572,
+          "questions_teacher": 26,
+          "questions_student": 5
+        },
+        "n_speakers_pipeline": 3,
+        "n_questions_pipeline": 31
+      },
+      "fixed2": {
+        "result_json": "D:/aiready9-11/outputs/phase7/yt_rec_c_fixed2/yt_rec_c/result.json",
+        "eval_json": "D:/aiready9-11/results/phase7_yt_rec_c_fixed2/yt_rec_c_eval.json",
+        "audio_duration_s": 600.021,
+        "pipeline_realtime_factor": 4.209798935100324,
+        "eval_realtime_factor": 3.9599881350881168,
+        "speaker_count_pred": 2,
+        "speaker_count_gt": 2,
+        "speaker_count_error": 0,
+        "speaker_count_method": "fixed_k2",
+        "der_like": 0.39271501312062285,
+        "der_components": {
+          "false_alarm": 0.0314199815789931,
+          "miss": 0.292928766313887,
+          "speaker_error": 0.06836626522774274,
+          "total_gt_speech_frames": 57543.0,
+          "collar_s": 0.25
+        },
+        "der_caveat": "Project frame-based DER-like score; not NIST DER.",
+        "teacher_talk_pred_s": 409.24,
+        "teacher_talk_gt_s": 502.5,
+        "teacher_talk_abs_error_s": 93.25999999999999,
+        "teacher_talk_rel_error": 0.185592039800995,
+        "questions_teacher": {
+          "precision": 0.034482758620689655,
+          "recall": 1.0,
+          "f1": 0.06666666666666667,
+          "tp": 1,
+          "fp": 28,
+          "fn": 0
+        },
+        "questions_student": {
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "f1": 0.8,
+          "tp": 2,
+          "fp": 1,
+          "fn": 0
+        },
+        "teacher_rule": "T1",
+        "mapping": {
+          "SPK_00": "S1",
+          "SPK_01": "T"
+        },
+        "pipeline_talk": {
+          "teacher_talk_s": 409.24,
+          "student_talk_s": 16.5,
+          "silence_s": 171.437,
+          "teacher_talk_pct": 68.204,
+          "student_talk_pct": 2.75,
+          "silence_pct": 28.572,
+          "questions_teacher": 29,
+          "questions_student": 3
+        },
+        "n_speakers_pipeline": 2,
+        "n_questions_pipeline": 32
+      },
+      "ablation_a1": {
+        "speaker_count_auto": 3,
+        "speaker_count_fixed2": 2,
+        "der_like_auto": 0.3540830335575135,
+        "der_like_fixed2": 0.39271501312062285,
+        "teacher_talk_abs_error_auto": 124.48000000000002,
+        "teacher_talk_abs_error_fixed2": 93.25999999999999,
+        "q_teacher_f1_auto": 0.07407407407407407,
+        "q_teacher_f1_fixed2": 0.06666666666666667,
+        "q_student_f1_auto": 0.5714285714285715,
+        "q_student_f1_fixed2": 0.8
+      }
+    }
+  }
+}

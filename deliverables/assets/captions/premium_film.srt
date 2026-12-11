@@ -1,0 +1,27 @@
+1
+00:00:06,000 --> 00:00:18,560
+Every classroom is filled with conversations.
+
+2
+00:00:18,560 --> 00:00:31,120
+Introducing InteractIQ — offline classroom intelligence.
+
+3
+00:00:31,120 --> 00:00:55,600
+Speech detection. Timestamps. Speaker embeddings. Analytics.
+
+4
+00:00:55,600 --> 00:01:11,040
+Built in Python as a carefully engineered offline pipeline.
+
+5
+00:01:11,040 --> 00:01:30,160
+Structured insights — more than a transcript.
+
+6
+00:01:30,160 --> 00:01:46,320
+Phase 11: improved student speech recovery across evaluations.
+
+7
+00:01:46,320 --> 00:02:04,400
+Offline. CPU-based. Making classroom interaction measurable.

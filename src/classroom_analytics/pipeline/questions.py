@@ -1,23 +1,61 @@
-"""Question detection from text (pitch optional / lightweight). DESIGN §8.1."""
+"""Question detection from text (pitch optional / lightweight). DESIGN §8.1.
+
+Phase 10: conservative sentence-level classification.
+Prefer precision over inflated counts. Incomplete mid-clause fragments
+that merely contain WH/aux words are rejected.
+"""
 
 from __future__ import annotations
 
 import re
 from dataclasses import asdict, dataclass
 
-from classroom_analytics.constants import UNSUPPORTED_LANGUAGE
+from classroom_analytics.constants import LANGUAGE_MISMATCH, UNSUPPORTED_LANGUAGE
 from classroom_analytics.pipeline.word_assign import AssignedWord
 
-_WH_AUX = re.compile(
-    r"\b(who|what|when|where|why|how|which|is|are|do|does|did|can|could|"
-    r"would|will|shall|may|might)\b",
+_WH = re.compile(
+    r"^\s*(who|what|when|where|why|how|which)\b",
+    re.I,
+)
+_AUX_Q = re.compile(
+    r"^\s*(is|are|do|does|did|can|could|would|will|shall|may|might|"
+    r"have|has|was|were)\b",
     re.I,
 )
 _PEDAGOGIC = re.compile(
     r"\b(can anyone|does anyone|who can|raise your hand|what do you think|"
-    r"any questions|tell me)\b",
+    r"any questions|tell me|how many of you|does that make sense)\b",
     re.I,
 )
+_RHETORICAL = re.compile(
+    r"\b(right\?|okay\?|ok\?|yeah\?|you know\?|makes sense\?|ah\?|oh\?|huh\?)\s*$",
+    re.I,
+)
+_BARE_TAG = re.compile(
+    r"^\s*(ah|oh|huh|mm|hmm|right|okay|ok|yeah|yes|no)\s*\??\s*$",
+    re.I,
+)
+_DECLARATIVE_WH = re.compile(
+    r"^\s*(what|when|where|why|how|which)\s+"
+    r"(i|we|you)\s+(want|mean|think|say|do|have|need|call|are|were)\b",
+    re.I,
+)
+_INCOMPLETE_AUX_SUBJ = re.compile(
+    r"\b(do|does|did|can|could|would|will|shall|is|are|was|were|have|has)\s+"
+    r"(we|you|i|they|he|she|it)\s*$",
+    re.I,
+)
+_INCOMPLETE_TAIL = re.compile(
+    r"\b(is|are|was|were|be|been|being|that is|i mean|about|from|of|to|for|"
+    r"and|or|but|with|by|as|than|which|who|what|when|where|why|how|"
+    r"the|a|an|this|that|these|those|my|your|our)\s*$",
+    re.I,
+)
+_FILLER_PREFIX = re.compile(
+    r"^\s*(um+|uh+|so|well|and|but|now|okay|ok|alright|all right)[,:]?\s+",
+    re.I,
+)
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+|(?<=\?)\s*")
 
 
 @dataclass
@@ -77,8 +115,7 @@ def collapse_turns(
         if w.speaker_id == "UNKNOWN":
             flush()
             continue
-        if w.language == UNSUPPORTED_LANGUAGE:
-            # keep in turn for speaker continuity but exclude from question text later
+        if w.language in {UNSUPPORTED_LANGUAGE, LANGUAGE_MISMATCH}:
             pass
         if not cur:
             cur = [w]
@@ -95,21 +132,157 @@ def collapse_turns(
     return turns
 
 
-def _text_question_score(turn: Turn) -> float:
-    # Exclude unsupported-only turns
-    usable = [w for w in turn.words if w.language != UNSUPPORTED_LANGUAGE]
-    if not usable:
-        return 0.0
-    text = " ".join(w.text for w in usable)
-    score = 0.0
-    if "?" in text:
-        score += 1.0
-    head = " ".join(text.split()[:5])
-    if _WH_AUX.search(head):
-        score += 0.5
-    if _PEDAGOGIC.search(text):
-        score += 0.5
-    return score
+def _usable_text(words: list[AssignedWord]) -> str:
+    parts = [
+        w.text
+        for w in words
+        if w.language not in {UNSUPPORTED_LANGUAGE, LANGUAGE_MISMATCH}
+    ]
+    return " ".join(parts).strip()
+
+
+def _sentence_spans(turn: Turn) -> list[tuple[str, float, float]]:
+    """Approximate sentence chunks with proportional time spans."""
+    text = _usable_text(turn.words)
+    if not text:
+        return []
+    parts = [p.strip() for p in _SENTENCE_SPLIT.split(text) if p and p.strip()]
+    if not parts:
+        return [(text, turn.start_s, turn.end_s)]
+    if len(parts) == 1:
+        return [(parts[0], turn.start_s, turn.end_s)]
+    dur = max(1e-3, turn.end_s - turn.start_s)
+    weights = [max(1, len(p.split())) for p in parts]
+    total_w = float(sum(weights))
+    out: list[tuple[str, float, float]] = []
+    cursor = turn.start_s
+    for i, (p, w) in enumerate(zip(parts, weights)):
+        frac = w / total_w
+        end = turn.end_s if i == len(parts) - 1 else cursor + dur * frac
+        out.append((p, cursor, end))
+        cursor = end
+    return out
+
+
+def _strip_fillers(text: str) -> str:
+    t = text.strip()
+    for _ in range(3):
+        nxt = _FILLER_PREFIX.sub("", t)
+        if nxt == t:
+            break
+        t = nxt.strip()
+    return t
+
+
+def _looks_complete(text: str) -> bool:
+    t = text.strip()
+    if not t:
+        return False
+    if t.endswith(("?", "!", ".")):
+        return True
+    # Incomplete clause tail without terminal punctuation → reject.
+    if _INCOMPLETE_TAIL.search(t):
+        return False
+    return True
+
+
+def _is_question_utterance(text: str, *, role: str) -> bool:
+    """
+    Conservative interrogative detector.
+
+    Categories intentionally rejected:
+    - Incomplete fragments ("And what I mean by that is")
+    - Mid-clause relative clauses ("which has a billion letters")
+    - Definitional tails ("is what we call algorithmic thinking")
+    - Bare rhetorical tags without pedagogic force
+    """
+    raw = text.strip()
+    if not raw:
+        return False
+
+    t = _strip_fillers(raw)
+    n_words = len(t.split())
+    has_qmark = "?" in t
+    pedagogic = _PEDAGOGIC.search(t) is not None
+    wh = _WH.search(t) is not None
+    aux = _AUX_Q.search(t) is not None
+
+    # Bare backchannel tags (ah?, ok?) — leave uncertain / non-question.
+    if _BARE_TAG.match(t):
+        return False
+
+    # Declarative WH: "what I want…", "when I say…" — not interrogative.
+    if _DECLARATIVE_WH.search(t) and not pedagogic:
+        return False
+
+    # Truncated aux+subject with no complement: "why do we", "was the first"
+    if _INCOMPLETE_AUX_SUBJ.search(t) and not has_qmark:
+        return False
+
+    # Relative "which/who has|is ..." clauses without '?' are not questions.
+    if not has_qmark and re.match(
+        r"^(which|who)\s+(has|have|is|are|was|were|will|would|had)\b",
+        t,
+        re.I,
+    ):
+        return False
+
+    # Definitional / cleft fragments: "is what we call ...", "is that ..."
+    if not has_qmark and re.match(
+        r"^(is|are|was|were)\s+(what|that|how|why|where|when)\b",
+        t,
+        re.I,
+    ):
+        return False
+
+    # Trailing comma / ellipsis without '?' → incomplete, unless a clear
+    # pedagogic / WH interrogative (ASR often drops '?' → "articles, ah?").
+    if not has_qmark and re.search(r"[,:;]\s*$", t):
+        if not (pedagogic or (wh and n_words >= 4)):
+            return False
+
+    # Relative-clause / definitional false friends: WH/aux not sentence-initial
+    # after filler strip, and no '?'.
+    if not has_qmark and not pedagogic and not wh and not aux:
+        return False
+
+    if _RHETORICAL.search(t) and has_qmark and not pedagogic and n_words <= 4:
+        return False
+
+    if not _looks_complete(t) and not (has_qmark and pedagogic):
+        return False
+
+    if role == "student":
+        if n_words < 2 and not has_qmark:
+            return False
+        if has_qmark:
+            # Reject tag-like / single-token noise with '?'.
+            return n_words >= 2 and not _BARE_TAG.match(t)
+        # Without '?': only clear short WH/AUX starts that look finished.
+        return (wh or aux) and 3 <= n_words <= 12 and _looks_complete(t)
+
+    # Teacher — pedagogic lexicon alone is not enough on long statements.
+    if pedagogic:
+        if has_qmark:
+            return True
+        if (wh or aux) and 3 <= n_words <= 16 and _looks_complete(t):
+            return True
+        return False
+    if has_qmark:
+        if wh or aux:
+            return 2 <= n_words <= 22
+        # Bare '?' prompts only when short contentful (e.g. "Ready?").
+        return 1 <= n_words <= 6 and not _BARE_TAG.match(t)
+    # Terminal '.' without '?' → statement (even if AUX-initial ASR fragment).
+    if t.endswith("."):
+        return False
+    # No '?': WH-only short prompts. Bare AUX without '?' is often declarative
+    # ("was the first", "have this effect").
+    if wh and 3 <= n_words <= 10 and _looks_complete(t):
+        if re.search(r"\b(this|that|these|those|it|them)\s*$", t, re.I):
+            return False
+        return True
+    return False
 
 
 def detect_questions(
@@ -121,9 +294,7 @@ def detect_questions(
     """
     Detect questions from assigned words.
 
-    ``method``: ``text`` (default). ``text+pitch`` reserved; without waveform
-    we fall back to text-only and still label method as requested only when
-    pitch is actually used.
+    Phase 10: conservative sentence-level scoring. ``method`` remains ``text``.
     """
     turns = collapse_turns(words, gap_s=gap_s)
     questions: list[Question] = []
@@ -131,31 +302,20 @@ def detect_questions(
     for turn in turns:
         if turn.speaker_id == "UNKNOWN":
             continue
-        ts = _text_question_score(turn)
-        head = " ".join(turn.text.split()[:5])
-        is_q = ("?" in turn.text) or (ts >= 1.0) or (
-            _WH_AUX.search(head) is not None and ts >= 0.5
-        )
-        if not is_q:
-            continue
-        # Build display text without unsupported tokens
-        display_words = [
-            w.text for w in turn.words if w.language != UNSUPPORTED_LANGUAGE
-        ]
-        display = " ".join(display_words).strip()
-        if not display or display.replace("<unsupported>", "").strip() == "":
-            continue
         role = turn.role if turn.role in {"teacher", "student"} else "student"
-        questions.append(
-            Question(
-                id=f"Q{q_i}",
-                text=display,
-                start_s=turn.start_s,
-                end_s=turn.end_s,
-                asker_speaker_id=turn.speaker_id,
-                asker_role=role,
-                method="text",
+        for sent, start_s, end_s in _sentence_spans(turn):
+            if not _is_question_utterance(sent, role=role):
+                continue
+            questions.append(
+                Question(
+                    id=f"Q{q_i}",
+                    text=sent,
+                    start_s=float(start_s),
+                    end_s=float(end_s),
+                    asker_speaker_id=turn.speaker_id,
+                    asker_role=role,
+                    method="text",
+                )
             )
-        )
-        q_i += 1
+            q_i += 1
     return questions

@@ -31,3 +31,7 @@ ASR_MODEL_IDS: dict[str, str] = {
 
 UNSUPPORTED_LANGUAGE = "unsupported"
 UNSUPPORTED_TEXT = "<unsupported>"
+
+# Declared ASR language conflicts with dominant script evidence (e.g. en + CJK).
+# Text is kept (not redacted); only true unsupported scripts use UNSUPPORTED_TEXT.
+LANGUAGE_MISMATCH = "language_mismatch"

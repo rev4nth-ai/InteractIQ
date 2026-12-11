@@ -6,16 +6,34 @@ import os
 from typing import Any
 
 
-def configure_cpu_threads(num_threads: int | None = None) -> dict[str, Any]:
+def recommended_cpu_threads(asr_mode: str | None = None) -> int:
+    """
+    Phase 9 measured defaults on a 16-logical CPU laptop:
+    - full_file Nano: 4 threads best
+    - per_segment Nano: 8 threads modestly better
+    """
+    logical = os.cpu_count() or 2
+    if asr_mode == "per_segment":
+        return max(1, min(8, logical))
+    return max(1, min(4, logical))
+
+
+def configure_cpu_threads(
+    num_threads: int | None = None,
+    *,
+    asr_mode: str | None = None,
+) -> dict[str, Any]:
     """
     Cap BLAS / Torch threads to avoid oversubscription on laptop CPUs.
 
-    Default: min(4, logical CPUs) — better wall-clock for ASR than saturating
-    all cores with nested OpenMP.
+    Default: mode-aware recommendation (4 for full_file, 8 for per_segment),
+    capped by logical CPUs. Pass an explicit count to override.
     """
     logical = os.cpu_count() or 2
-    n = num_threads if num_threads is not None else min(4, max(1, logical))
-    n = max(1, int(n))
+    if num_threads is not None:
+        n = max(1, int(num_threads))
+    else:
+        n = recommended_cpu_threads(asr_mode)
 
     for key in (
         "OMP_NUM_THREADS",
@@ -23,7 +41,12 @@ def configure_cpu_threads(num_threads: int | None = None) -> dict[str, Any]:
         "OPENBLAS_NUM_THREADS",
         "NUMEXPR_NUM_THREADS",
     ):
-        os.environ.setdefault(key, str(n))
+        # Force-set when caller passes an explicit thread count; otherwise keep
+        # any pre-existing env (setdefault) so outer launchers can pin threads.
+        if num_threads is not None:
+            os.environ[key] = str(n)
+        else:
+            os.environ.setdefault(key, str(n))
 
     info: dict[str, Any] = {
         "logical_cpus": logical,

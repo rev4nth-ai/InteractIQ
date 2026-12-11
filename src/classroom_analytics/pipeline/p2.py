@@ -104,12 +104,18 @@ def run_p2(
     timings["embed_s"] = time.perf_counter() - t
 
     t = time.perf_counter()
+    durations = np.asarray([w.duration_s for w in windows], dtype=np.float64)
+    starts = np.asarray([w.start_s for w in windows], dtype=np.float64)
+    ends = np.asarray([w.end_s for w in windows], dtype=np.float64)
     clustering = cluster_embeddings(
         embeddings,
         speaker_count=speaker_count,
         oracle_k=oracle_k,
         k_max=k_max,
         max_cluster_windows=max_cluster_windows,
+        window_durations_s=durations,
+        window_starts_s=starts,
+        window_ends_s=ends,
     )
     timings["cluster_s"] = time.perf_counter() - t
 
@@ -118,6 +124,7 @@ def run_p2(
         windows,
         clustering.labels,
         duration_s=audio.duration_s,
+        merge_gap_s=0.45,
     )
     timings["timeline_s"] = time.perf_counter() - t
     timings["total_s"] = sum(timings.values())

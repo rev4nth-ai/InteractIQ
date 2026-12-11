@@ -90,7 +90,15 @@ def analyze(
     asr_mode: str = typer.Option(
         "full_file",
         "--asr-mode",
-        help="full_file (default) or per_segment (VAD slices; slower, stretch-aware).",
+        help=(
+            "full_file (default), per_segment (VAD-gated), or auto "
+            "(per_segment when speech fraction is low; else full_file)."
+        ),
+    ),
+    vad_pad_s: float = typer.Option(
+        0.15,
+        "--vad-pad-s",
+        help="Context padding (seconds) around VAD intervals when --asr-mode per_segment.",
     ),
     speaker_count: str = typer.Option(
         "auto",
@@ -117,6 +125,19 @@ def analyze(
         "--labels-dir",
         help="If set and labels exist for recording_id, score teacher ID / A2 ablation.",
     ),
+    cpu_threads: Optional[int] = typer.Option(
+        None,
+        "--cpu-threads",
+        help=(
+            "Torch/BLAS thread count. Default is mode-aware "
+            "(4 for full_file, 8 for per_segment; Phase 9 measured)."
+        ),
+    ),
+    preload_models: bool = typer.Option(
+        True,
+        "--preload-models/--no-preload-models",
+        help="Eager-load ASR (+ ECAPA unless --skip-asr) before timed stages.",
+    ),
 ) -> None:
     """
     Run the offline pipeline on a classroom recording.
@@ -135,8 +156,14 @@ def analyze(
         console.print("[red]error:[/red] --asr-model must be 'nano' or 'full'.")
         raise typer.Exit(code=2)
 
-    if asr_mode not in {"full_file", "per_segment"}:
-        console.print("[red]error:[/red] --asr-mode must be full_file or per_segment.")
+    if asr_mode not in {"full_file", "per_segment", "auto"}:
+        console.print(
+            "[red]error:[/red] --asr-mode must be full_file, per_segment, or auto."
+        )
+        raise typer.Exit(code=2)
+
+    if vad_pad_s < 0:
+        console.print("[red]error:[/red] --vad-pad-s must be >= 0.")
         raise typer.Exit(code=2)
 
     if speaker_count not in {"auto", "fixed2", "oracle"}:
@@ -157,16 +184,40 @@ def analyze(
 
     from classroom_analytics.runtime import configure_cpu_threads
 
-    thr = configure_cpu_threads()
+    # Mode-aware default threads; for ``auto``, use full_file default until VAD
+    # resolves the path (thread retune mid-run is avoided for BLAS stability).
+    thread_mode = "per_segment" if asr_mode == "per_segment" else "full_file"
+    thr = configure_cpu_threads(cpu_threads, asr_mode=thread_mode)
     console.print(
         f"[dim]CPU threads={thr['threads']} "
-        f"(logical={thr['logical_cpus']}, cuda={thr.get('cuda', False)})[/dim]"
+        f"(logical={thr['logical_cpus']}, cuda={thr.get('cuda', False)}, "
+        f"asr_mode={asr_mode})[/dim]"
     )
 
     try:
+        import time as _time
+
         from classroom_analytics.audio import load_wav
         from classroom_analytics.pipeline.p2 import run_p2
         from classroom_analytics.pipeline.vad import run_vad
+
+        if preload_models:
+            preload_t0 = _time.perf_counter()
+            from classroom_analytics.pipeline.embeddings import load_ecapa
+
+            load_ecapa()
+            if not skip_asr:
+                from classroom_analytics.pipeline.asr import load_asr, warmup_asr
+
+                load_asr(asr_model)  # type: ignore[arg-type]
+                # Pay one-time generate/align kernels outside timed RTF.
+                warmup_asr(asr_model)  # type: ignore[arg-type]
+            console.print(
+                f"[dim]Preloaded models in {_time.perf_counter() - preload_t0:.1f}s "
+                f"(excluded from stage RTF)[/dim]"
+            )
+
+        pipeline_t0 = _time.perf_counter()
 
         if skip_asr:
             console.print(
@@ -214,6 +265,7 @@ def analyze(
                 language=lang,
                 force_resample=force_resample,
                 asr_mode=asr_mode,  # type: ignore[arg-type]
+                vad_pad_s=vad_pad_s,
             )
             p1_audio = p1.audio
             p1_vad = p1.vad_segments
@@ -293,6 +345,7 @@ def analyze(
 
         asr_model_id = None
         rtf = None
+        p1_timings: dict = {}
         summary_path = run_dir / "p1_summary.json"
         if summary_path.is_file():
             import json as _json
@@ -300,6 +353,18 @@ def analyze(
             p1sum = _json.loads(summary_path.read_text(encoding="utf-8"))
             asr_model_id = p1sum.get("asr_model_id")
             rtf = p1sum.get("realtime_factor")
+            p1_timings = dict(p1sum.get("timings_s") or {})
+
+        pipeline_wall_s = _time.perf_counter() - pipeline_t0
+        # P4/P5 are fast; wall here is nearly full analyze (report write follows).
+        pipeline_rtf = (
+            pipeline_wall_s / p1_audio.duration_s if p1_audio.duration_s > 0 else None
+        )
+        stage_timings = {
+            "p1": p1_timings,
+            "p2": dict(p2.timings_s),
+            "pipeline_wall_s_before_report": round(pipeline_wall_s, 3),
+        }
 
         p4 = run_p4(
             recording_id=rid,
@@ -313,6 +378,9 @@ def analyze(
             asr_model_id=asr_model_id,
             speaker_count_method=p2.clustering.method,
             realtime_factor=rtf,
+            pipeline_realtime_factor=pipeline_rtf,
+            pipeline_wall_s=pipeline_wall_s,
+            stage_timings_s=stage_timings,
         )
         t4 = Table(title="P4 artifacts")
         t4.add_column("Item")

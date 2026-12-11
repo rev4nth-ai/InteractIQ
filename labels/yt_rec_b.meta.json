@@ -1,0 +1,9 @@
+{
+  "recording_id": "yt_rec_b",
+  "labelled_range": {
+    "start_s": 0.0,
+    "end_s": 600.0
+  },
+  "annotator": "OCW-SRT",
+  "notes": "MIT 6.003 Signals Lec 1; clip 2100\u20132700s interactive; CC BY-NC-SA. Derived from -FHm2pQmiSM.srt; source_start_s=2100.0; student_map={'COMPUTER-GENERATED SPEECH': 'S1', 'AUDIENCE': 'S2'}. Transcript-timed labels (not model predictions)."
+}

@@ -1,0 +1,46 @@
+{
+  "created_utc": "2026-12-11T02:07:45.247936+00:00",
+  "audio": "D:\\aiready9-11\\data\\raw\\opensource_2spk_30s.wav",
+  "duration_s": 30.0,
+  "approved_asr": "CohereLabs/cohere-transcribe-2.0-nano",
+  "rows": [
+    {
+      "experiment": "cold_asr_load",
+      "wall_s": 7.647
+    },
+    {
+      "experiment": "warmup_asr",
+      "wall_s": 1.394,
+      "timed_out_of_rtf": true
+    },
+    {
+      "experiment": "warm_full_file_asr",
+      "threads": 4,
+      "wall_s": 36.334,
+      "rtf": 1.211,
+      "words": 82,
+      "has_timestamps": true,
+      "use_cache": true
+    },
+    {
+      "experiment": "full_pipeline_warm_p1_p2",
+      "threads": 4,
+      "preload_ecapa_s": 3.433,
+      "wall_s": 76.572,
+      "rtf": 2.552,
+      "asr_s": 63.59,
+      "speech_recovery_s": 0.014,
+      "embed_s": 12.152,
+      "cluster_s": 0.005,
+      "peak_rss_mb": 1673.6,
+      "rss_delta_mb": 174.9,
+      "note": "30s clip microbench \u2014 not proof of 40min RTF<1"
+    }
+  ],
+  "sustained_600s": {
+    "ran_this_phase": false,
+    "reason": "No mentor-approved ASR path change; Phase 10 sustained RTF>>1 still applies",
+    "phase10_a_600s_rtf": 7.95,
+    "phase10_c_600s_rtf": 3.11
+  }
+}

@@ -36,7 +36,7 @@ def test_auto_finds_two() -> None:
     x = _two_blobs()
     result = cluster_embeddings(x, speaker_count="auto", max_cluster_windows=100)
     assert result.k == 2
-    assert result.method == "agglomerative_silhouette"
+    assert result.method.startswith("agglomerative_silhouette")
 
 
 def test_oracle_k() -> None:

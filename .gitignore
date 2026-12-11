@@ -16,16 +16,20 @@ build/
 .ruff_cache/
 .coverage
 htmlcov/
+*.log
 
-# Local secrets / editor
+# Local secrets / editor / OS
 .env
 .env.*
 !.env.example
 .idea/
 .vscode/
 *.swp
+.DS_Store
+Thumbs.db
+desktop.ini
 
-# --- Privacy: never commit classroom audio ---
+# --- Privacy: never commit classroom / personal audio ---
 *.wav
 *.mp3
 *.m4a
@@ -37,7 +41,14 @@ data/raw/
 data/audio/
 **/raw_audio/
 
-# Model caches / downloads (keep offline cache local)
+# Large / generated video (keep docs; host films elsewhere if needed)
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.avi
+
+# Model caches / downloads (offline cache stays local)
 .cache/
 models/
 **/huggingface/
@@ -45,12 +56,26 @@ models/
 speechbrain_cache/
 pretrained_models/
 
-# Pipeline run outputs that may embed paths or large dumps
+# Pipeline run dumps (may contain absolute paths / large artifacts)
 outputs/
 runs/
 *.rtf.json
 
-# OS
-.DS_Store
-Thumbs.db
-desktop.ini
+# Temp / scratch from local tooling
+deliverables_tmp_cli_help.txt
+deliverables/assets/_premium_work/
+deliverables/video_assets/_work/
+deliverables/assets/music/
+deliverables/video_assets/
+deliverables/assets/generated_clips/
+deliverables/assets/narration/
+**/_work/
+tmp/
+temp/
+*.tmp
+
+# Notebooks checkpoints
+.ipynb_checkpoints/
+
+# Note: keep trackable — deliverables/documentation/ (PDF, DOCX, MD, charts, screenshots)
+# Large films (*.mp4) and audio (*.wav/*.mp3) are ignored above.

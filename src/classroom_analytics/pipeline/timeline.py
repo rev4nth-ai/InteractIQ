@@ -42,8 +42,7 @@ def resolve_frame_labels(
     """
     labels = np.asarray(labels, dtype=np.int64)
     n_frames = max(1, int(np.ceil(duration_s / frame_hop_s)))
-    # accumulate votes
-    # unknown max label
+    # Preallocate vote matrix (Phase 10 audit: avoid dynamic expand copies).
     k_guess = int(labels.max()) + 1 if labels.size else 1
     votes = np.zeros((n_frames, max(k_guess, 1)), dtype=np.int32)
 
@@ -55,7 +54,6 @@ def resolve_frame_labels(
         if lab < 0:
             continue
         if lab >= votes.shape[1]:
-            # expand
             new_votes = np.zeros((n_frames, lab + 1), dtype=np.int32)
             new_votes[:, : votes.shape[1]] = votes
             votes = new_votes

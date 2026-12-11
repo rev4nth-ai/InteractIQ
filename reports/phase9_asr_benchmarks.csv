@@ -1,0 +1,16 @@
+alignment,asr_mode,audio_s,experiment,note,rtf,speech_s,threads,wall_s,words
+n/a,n/a,30.0,cold_model_load,load_asr only,,,4,13.604,
+True,full_file,30.0,warmup_discarded,discarded cold-ish first generate after load,,,4,,
+True,full_file,30.0,full_file,warm mean of 1; walls=[110.09],3.67,,2,110.093,82
+True,full_file,30.0,full_file,warm mean of 1; walls=[53.64],1.788,,4,53.641,82
+True,full_file,30.0,full_file,warm mean of 1; walls=[62.91],2.097,,8,62.905,82
+True,full_file,30.0,full_file,warm mean of 1; walls=[59.61],1.987,,12,59.606,82
+False,full_file,30.0,full_file_no_align,warm mean of 1; walls=[66.57],2.219,,4,66.574,
+True,per_segment,30.0,per_segment,warm mean of 1; vad_segs=2; walls=[53.35],1.778,22.858,4,53.348,82
+True,per_segment,30.0,per_segment,warm mean of 1; vad_segs=2; walls=[46.96],1.565,22.858,8,46.955,82
+n/a,n/a,2.0,ecapa_cold_3clips,includes EncoderClassifier load,,,4,6.556,
+n/a,n/a,2.0,ecapa_warm_3clips,cached classifier,,,4,1.484,
+n/a,n/a,2.0,ecapa_warm_8clips_bs1,batch_size=1,,,4,4.16,
+n/a,n/a,2.0,ecapa_warm_8clips_bs4,batch_size=4,,,4,3.895,
+n/a,n/a,2.0,ecapa_warm_8clips_bs8,batch_size=8,,,4,3.865,
+n/a,n/a,2.0,ecapa_warm_8clips_bs16,batch_size=16,,,4,3.833,

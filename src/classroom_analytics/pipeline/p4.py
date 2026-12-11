@@ -57,6 +57,9 @@ def run_p4(
     speaker_count_method: str = "agglomerative_silhouette",
     clustering_method: str = "average_linkage_cosine",
     realtime_factor: float | None = None,
+    pipeline_realtime_factor: float | None = None,
+    pipeline_wall_s: float | None = None,
+    stage_timings_s: dict[str, Any] | None = None,
     question_method: str = "text",
 ) -> P4Artifacts:
     out_dir = Path(out_dir)
@@ -125,7 +128,11 @@ def run_p4(
                 "teacher_rule": role_decision.rule,
                 "question_method": "text",
             },
+            # P1-only RTF (historical field). Prefer pipeline_realtime_factor for E2E.
             "realtime_factor": realtime_factor if realtime_factor is not None else 0.0,
+            "pipeline_realtime_factor": pipeline_realtime_factor,
+            "pipeline_wall_s": pipeline_wall_s,
+            "stage_timings_s": stage_timings_s or {},
             "privacy": {"audio_exported": False, "labels_only": True},
         },
         "speakers": speakers,
@@ -166,7 +173,10 @@ def _word_json(w: AssignedWord) -> dict[str, Any]:
         "end_s": round(w.end_s, 3),
         "language": w.language,
         "speaker_id": w.speaker_id,
-        "role": w.role if w.role in {"teacher", "student"} else "student",
+        # Preserve UNKNOWN assignments as role "unknown" (not coerced to student).
+        "role": w.role
+        if w.role in {"teacher", "student", "unknown"}
+        else ("unknown" if w.speaker_id == "UNKNOWN" else "student"),
         "boundary": w.boundary,
     }
     if w.boundary and w.overlap_speakers:

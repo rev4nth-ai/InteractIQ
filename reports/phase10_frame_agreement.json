@@ -1,0 +1,93 @@
+{
+  "yt_rec_a": {
+    "frame_role_agreement": 0.8608,
+    "unassigned_speech_s": 0,
+    "pred_student_speech_s": 0,
+    "metrics": {
+      "teacher_talk_pct": 80.433,
+      "student_talk_pct": 0.0,
+      "silence_pct": 19.567,
+      "teacher_talk_s": 482.598,
+      "student_talk_s": 0.0,
+      "silence_s": 117.402,
+      "num_distinct_students": 0,
+      "questions_teacher": 3,
+      "questions_student": 0,
+      "longest_uninterrupted_teacher_s": 38.17,
+      "wait_time_avg_s": null,
+      "teacher_questions_unanswered": 3
+    },
+    "speakers": [
+      {
+        "speaker_id": "SPK_00",
+        "role": "teacher",
+        "total_speech_s": 485.65
+      }
+    ],
+    "pipeline_rtf": 7.949907173833332
+  },
+  "yt_rec_b": {
+    "frame_role_agreement": 0.8367,
+    "unassigned_speech_s": 9.99,
+    "pred_student_speech_s": 0,
+    "metrics": {
+      "teacher_talk_pct": 54.285,
+      "student_talk_pct": 0.0,
+      "silence_pct": 43.782,
+      "teacher_talk_s": 325.71,
+      "student_talk_s": 0,
+      "silence_s": 262.692,
+      "num_distinct_students": 0,
+      "questions_teacher": 34,
+      "questions_student": 0,
+      "longest_uninterrupted_teacher_s": 18.2,
+      "wait_time_avg_s": null,
+      "teacher_questions_unanswered": 34
+    },
+    "speakers": [
+      {
+        "speaker_id": "SPK_00",
+        "role": "unassigned",
+        "total_speech_s": 9.99
+      },
+      {
+        "speaker_id": "SPK_01",
+        "role": "teacher",
+        "total_speech_s": 325.71
+      }
+    ],
+    "pipeline_rtf": 7.607397745166661
+  },
+  "yt_rec_c": {
+    "frame_role_agreement": 0.6896,
+    "unassigned_speech_s": 0,
+    "pred_student_speech_s": 23.13,
+    "metrics": {
+      "teacher_talk_pct": 76.296,
+      "student_talk_pct": 3.844,
+      "silence_pct": 19.861,
+      "teacher_talk_s": 457.79,
+      "student_talk_s": 23.064,
+      "silence_s": 119.167,
+      "num_distinct_students": 1,
+      "questions_teacher": 9,
+      "questions_student": 1,
+      "longest_uninterrupted_teacher_s": 20.22,
+      "wait_time_avg_s": 1.01,
+      "teacher_questions_unanswered": 8
+    },
+    "speakers": [
+      {
+        "speaker_id": "SPK_00",
+        "role": "student",
+        "total_speech_s": 23.13
+      },
+      {
+        "speaker_id": "SPK_01",
+        "role": "teacher",
+        "total_speech_s": 459.09
+      }
+    ],
+    "pipeline_rtf": 3.560164143002831
+  }
+}

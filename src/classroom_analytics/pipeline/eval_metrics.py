@@ -99,6 +99,11 @@ def _gt_speech_labels(turns: list[GtTurn]) -> set[str]:
     return {t.label for t in turns if t.label.lower() != "silence"}
 
 
+# Sentinel for predicted speech whose SPK_* was not assigned a GT label.
+# Counts as FA on GT silence and as speaker error on GT speech.
+_UNMAPPED = "__UNMAPPED__"
+
+
 def compute_der(
     pred_segments: list[SpeakerSegment],
     gt_turns: list[GtTurn],
@@ -109,12 +114,14 @@ def compute_der(
     frame_hop_s: float = 0.01,
 ) -> tuple[float, dict[str, float]]:
     """
-    Frame-based DER with collar around GT boundaries.
+    Simplified frame-based DER-like score with collar around GT boundaries.
 
+    Not NIST ``md-eval`` / pyannote reference DER. Frame hop defaults to 10 ms.
     Frames within ``collar_s`` of any GT turn boundary are ignored.
+    Predicted speakers with no Hungarian GT assignment still score as speech
+    (false alarm on silence; speaker error on GT speech).
     """
     mapping = map_pred_to_gt(pred_segments, gt_turns, start_s=start_s, end_s=end_s)
-    inv = {gt: pred for pred, gt in mapping.items()}  # may collapse; ok for scored mapped
 
     duration = max(0.0, end_s - start_s)
     n = max(1, int(round(duration / frame_hop_s)))
@@ -137,14 +144,14 @@ def compute_der(
             if t.label.lower() != "silence":
                 gt_lab[i] = t.label
 
-    # Pred mapped GT label per frame
+    # Pred mapped GT label per frame (unmapped SPK_* → sentinel, not silence)
     pred_lab = [None] * n
     for seg in pred_segments:
         a = max(seg.start_s, start_s)
         b = min(seg.end_s, end_s)
         if b <= a:
             continue
-        mapped = mapping.get(seg.speaker_id)
+        mapped = mapping.get(seg.speaker_id, _UNMAPPED)
         i0 = int((a - start_s) / frame_hop_s)
         i1 = int((b - start_s) / frame_hop_s)
         i0 = max(0, min(n, i0))
@@ -184,7 +191,6 @@ def compute_der(
         "collar_s": collar_s,
     }
     der = (fa + miss + spk_err) / denom
-    _ = inv  # reserved for debugging
     return der, components
 
 

@@ -1,0 +1,210 @@
+{
+  "hardware": {
+    "note": "filled by runner host; see report",
+    "torch_threads": {
+      "logical_cpus": 16,
+      "threads": 4,
+      "torch_set": true,
+      "torch_version": "2.11.0+cpu",
+      "cuda": false
+    },
+    "cuda_available": false,
+    "device_forced": "cpu",
+    "cpu": "12th Gen Intel Core i5-12500H",
+    "cores_physical": 12,
+    "cores_logical": 16,
+    "ram_gb": 15.69,
+    "os": "Windows 10/11 (build 26320)"
+  },
+  "model": {
+    "id": "CohereLabs/cohere-transcribe-2.0-nano",
+    "asr_size": "nano"
+  },
+  "rss_before_mb": 0.0,
+  "asr_path_notes": {
+    "load_inside_transcribe": true,
+    "path": "transcribe_waveform -> load_asr (cached) -> processor.apply_transcription_request(full waveform) -> model.generate(..., return_alignment_logits=True) -> decode + align_word_timestamps",
+    "rtf_includes_load_on_first_call": true,
+    "chunking": "delegated to Cohere processor (auto-split long audio ~35s)",
+    "batch_size": "1 (single waveform / request)"
+  },
+  "model_load": {
+    "seconds": 13.995,
+    "rss_after_mb": 0.0,
+    "peak_rss_mb": 0.0,
+    "cuda": false,
+    "source": "long_benchmark_717750"
+  },
+  "fixtures": [
+    {
+      "file": "opensource_2spk_30s.wav",
+      "duration_s": 30.0,
+      "asr_runs": [
+        {
+          "run": 1,
+          "label": "post-load-1",
+          "asr_wall_s": 69.044,
+          "asr_rtf": 2.301,
+          "num_words": 82
+        },
+        {
+          "run": 2,
+          "label": "warm-1",
+          "asr_wall_s": 62.835,
+          "asr_rtf": 2.095,
+          "num_words": 82
+        },
+        {
+          "run": 3,
+          "label": "warm-2",
+          "asr_wall_s": 64.777,
+          "asr_rtf": 2.159,
+          "num_words": 82
+        }
+      ],
+      "stages": {
+        "vad_s": 1.85,
+        "embed_s": 28.742,
+        "cluster_s": 0.243,
+        "k": 2
+      },
+      "asr_rtf_first_after_load": 2.301,
+      "asr_rtf_warm_mean": 2.127
+    },
+    {
+      "file": "opensource_2spk_60s.wav",
+      "duration_s": 60.0,
+      "asr_runs": [
+        {
+          "run": 1,
+          "label": "post-load-1",
+          "asr_wall_s": 273.328,
+          "asr_rtf": 4.555,
+          "num_words": 2
+        },
+        {
+          "run": 2,
+          "label": "warm-1",
+          "asr_wall_s": 284.318,
+          "asr_rtf": 4.739,
+          "num_words": 2
+        },
+        {
+          "run": 3,
+          "label": "warm-2",
+          "asr_wall_s": 157.39,
+          "asr_rtf": 2.623,
+          "num_words": 2
+        }
+      ],
+      "stages": {
+        "vad_s": 1.113,
+        "embed_s": 4.805,
+        "cluster_s": 0.065,
+        "k": 2
+      },
+      "asr_rtf_first_after_load": 4.555,
+      "asr_rtf_warm_mean": 3.681
+    },
+    {
+      "file": "opensource_3spk_40s.wav",
+      "duration_s": 39.9733125,
+      "asr_runs": [
+        {
+          "run": 1,
+          "label": "post-load-1",
+          "asr_wall_s": 221.831,
+          "asr_rtf": 5.549,
+          "num_words": 294
+        },
+        {
+          "run": 2,
+          "label": "warm-1",
+          "asr_wall_s": 220.795,
+          "asr_rtf": 5.524,
+          "num_words": 294
+        },
+        {
+          "run": 3,
+          "label": "warm-2",
+          "asr_wall_s": 222.236,
+          "asr_rtf": 5.56,
+          "num_words": 294
+        }
+      ],
+      "stages": {
+        "vad_s": 0.57,
+        "embed_s": 1.973,
+        "cluster_s": 0.008,
+        "k": 2
+      },
+      "asr_rtf_first_after_load": 5.549,
+      "asr_rtf_warm_mean": 5.542,
+      "note": "pathological looping hallucination in transcript"
+    }
+  ],
+  "full_pipeline_cli": [
+    {
+      "file": "opensource_2spk_30s.wav",
+      "duration_s": 30.0,
+      "full_wall_s": 145.61,
+      "full_rtf": 4.854,
+      "exit_code": 0,
+      "p1_realtime_factor": 4.107760256666734,
+      "p1_timings_s": {
+        "load_s": 0.0028640999989875127,
+        "vad_s": 0.6790097999983118,
+        "asr_s": 122.55089950000183,
+        "total_s": 123.23280770000201
+      },
+      "p1_num_words": 82,
+      "source": "long_benchmark_717750 exact subprocess wall",
+      "note": "p1 load_s is WAV load only; model load is inside asr_s via load_asr()"
+    },
+    {
+      "file": "opensource_2spk_60s.wav",
+      "duration_s": 60.0,
+      "full_wall_s": 318.58,
+      "full_rtf": 5.31,
+      "exit_code": 0,
+      "p1_realtime_factor": 4.830915036666678,
+      "p1_timings_s": {
+        "load_s": 0.004174300000158837,
+        "vad_s": 1.9640756000007968,
+        "asr_s": 287.88664329999665,
+        "total_s": 289.85490220000065
+      },
+      "p1_num_words": 2,
+      "source": "long_benchmark_717750 exact subprocess wall",
+      "note": "p1 load_s is WAV load only; model load is inside asr_s via load_asr()"
+    },
+    {
+      "file": "opensource_3spk_40s.wav",
+      "duration_s": 39.9733125,
+      "full_wall_s": 564.21,
+      "full_rtf": 14.115,
+      "exit_code": 0,
+      "p1_realtime_factor": 13.588362195402276,
+      "p1_timings_s": {
+        "load_s": 0.009526199999527307,
+        "vad_s": 1.5955850999998802,
+        "asr_s": 541.5667117999983,
+        "total_s": 543.1718484000012
+      },
+      "p1_num_words": 294,
+      "source": "long_benchmark_717750 exact subprocess wall",
+      "note": "p1 load_s is WAV load only; model load is inside asr_s via load_asr()"
+    }
+  ],
+  "rss_final_mb": 0.0,
+  "peak_rss_mb": 0.0,
+  "observed_rss_mb": {
+    "note": "ctypes GetProcessMemoryInfo returned 0 in bench process; values from Get-Process during CLI analyze",
+    "cli_analyze_working_set_mb_approx": "1000-1100"
+  },
+  "notes": [
+    "Primary numbers from completed long benchmark (shell 717750, exit 0, ~44.5 min).",
+    "cp1252 UnicodeDecodeError hit reader threads during CLI capture but communicate still returned; script later hardened to utf-8.",
+    "Short re-run (717751) confirmed same order of magnitude; this file prefers the fuller long-run set."
+  ]
+}

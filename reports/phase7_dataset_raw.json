@@ -1,0 +1,83 @@
+{
+  "phase": "7",
+  "discovery_date": "2026-12-10",
+  "audio_prepared_at_utc": "2026-12-10T07:30:00+00:00",
+  "downloaded_audio": true,
+  "fabricated_labels": false,
+  "fabricated_scores": false,
+  "candidates_documented": 12,
+  "selected": [
+    {
+      "recording_id": "yt_rec_a",
+      "profile": "teacher_led",
+      "title": "Lecture 1: Algorithmic Thinking, Peak Finding",
+      "url": "https://www.youtube.com/watch?v=HtSuA80QTyo",
+      "obtain_method": "yt-dlp youtube android client → staging WAV → prepare_audio 0–2400s",
+      "channel": "MIT OpenCourseWare",
+      "duration_source": "53:21",
+      "clip_s": [0.0, 2400.0],
+      "license": "CC BY-NC-SA",
+      "local_wav": "data/raw/yt_rec_a.wav",
+      "provenance": "data/raw/yt_rec_a.provenance.json",
+      "validation": {"duration_s": 2400.0, "sample_rate_hz": 16000, "channels": 1},
+      "labels_status": "pending_manual_annotation",
+      "analyze_status": "ready_audio_awaiting_annotation_or_run"
+    },
+    {
+      "recording_id": "yt_rec_b",
+      "profile": "interactive_qa",
+      "title": "1. Signals and Systems",
+      "url": "https://www.youtube.com/watch?v=-FHm2pQmiSM",
+      "obtain_method": "Internet Archive MIT6.003F11 lec01 MP4 (CC BY-NC-SA) → ffmpeg WAV → prepare_audio 0–2400s",
+      "archive_url": "https://archive.org/download/MIT6.003F11/MIT6_003F11_lec01_300k.mp4",
+      "channel": "MIT OpenCourseWare",
+      "duration_source": "~48:40",
+      "clip_s": [0.0, 2400.0],
+      "license": "CC BY-NC-SA",
+      "local_wav": "data/raw/yt_rec_b.wav",
+      "provenance": "data/raw/yt_rec_b.provenance.json",
+      "validation": {"duration_s": 2400.0, "sample_rate_hz": 16000, "channels": 1},
+      "quality_warnings": ["high silence fraction (~65% frames < 0.005)"],
+      "labels_status": "pending_manual_annotation",
+      "analyze_status": "ready_audio_awaiting_annotation_or_run"
+    },
+    {
+      "recording_id": "yt_rec_c",
+      "profile": "multi_speaker_discussion",
+      "title": "4. Question and Answer Session 1",
+      "url": "https://www.youtube.com/watch?v=LuJFPVY1Nzo",
+      "obtain_method": "Internet Archive MIT6.868JF11 lec04 MP4 (CC BY-NC-SA) → ffmpeg WAV → prepare_audio 0–2400s",
+      "archive_url": "https://archive.org/download/MIT6.868JF11/MIT6_868JF11_lec04_300k.mp4",
+      "channel": "MIT OpenCourseWare",
+      "duration_source": "~1:45:58",
+      "clip_s": [0.0, 2400.0],
+      "license": "CC BY-NC-SA",
+      "local_wav": "data/raw/yt_rec_c.wav",
+      "provenance": "data/raw/yt_rec_c.provenance.json",
+      "validation": {"duration_s": 2400.0, "sample_rate_hz": 16000, "channels": 1},
+      "labels_status": "pending_manual_annotation",
+      "analyze_status": "ready_audio_awaiting_annotation_or_run"
+    }
+  ],
+  "prepare_script": "scripts/prepare_audio.py",
+  "annotation_templates": [
+    "labels/yt_rec_a.meta.json",
+    "labels/yt_rec_a.turns.jsonl",
+    "labels/yt_rec_a.questions.jsonl",
+    "labels/yt_rec_b.meta.json",
+    "labels/yt_rec_b.turns.jsonl",
+    "labels/yt_rec_b.questions.jsonl",
+    "labels/yt_rec_c.meta.json",
+    "labels/yt_rec_c.turns.jsonl",
+    "labels/yt_rec_c.questions.jsonl"
+  ],
+  "evaluation": {
+    "status": "blocked_awaiting_manual_labels",
+    "der_like": null,
+    "speaker_count_error": null,
+    "teacher_talk_errors": null,
+    "question_f1": null,
+    "ablation_a1": null,
+    "note": "Audio prepared locally. No measured scores until independent ≥10 min labels exist. Do not invent."
+  }
+}

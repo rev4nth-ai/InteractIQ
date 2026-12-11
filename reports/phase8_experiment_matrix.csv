@@ -1,0 +1,7 @@
+experiment_id,description,asr_mode,speaker_count,question_detector,recordings,status
+P7_baseline,Phase 7 measured full_file nano,full_file,auto+fixed2,phase7_text,yt_rec_a/b/c,complete_preserved
+P8_profile_30s,Component profile 30s fixture,full_file,auto,phase8_text,opensource_2spk_30s,complete
+P8_q_rescore,Re-detect questions on frozen ASR/diarization,n/a (reuse result.json),n/a,phase8_text,yt_rec_a/b/c,complete
+P8_cluster_hybrid,auto-K silhouette+sim-threshold hybrid,full_file (unchanged default),auto,phase8_text,unit+future_cli,code_landed
+P8_vad_cache,In-process Silero cache,n/a,n/a,n/a,all,code_landed
+P8_full_rereun_40min_rtf,Full 40-min RTF target run,full_file,auto,phase8_text,pending_long_cpu,not_run_this_session

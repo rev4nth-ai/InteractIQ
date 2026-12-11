@@ -1,0 +1,102 @@
+{
+  "configs": {
+    "nano": {
+      "architectures": [
+        "CohereAsrV2ForConditionalGeneration"
+      ],
+      "model_type": "cohere_asr_v2",
+      "dtype": "torch.bfloat16",
+      "vocab_size": 16384,
+      "encoder_hidden": 768,
+      "encoder_layers": 24,
+      "encoder_heads": 8,
+      "encoder_intermediate": 2304,
+      "mel_bins": 128,
+      "subsampling_factor": 8,
+      "decoder_hidden": 1024,
+      "decoder_layers": 4,
+      "decoder_start_token_id": 13764,
+      "pad_token_id": 2,
+      "bos_token_id": 4,
+      "eos_token_id": 3,
+      "word_timestamp_layer": 8,
+      "word_boundary_layer": 18,
+      "align_hidden": 256,
+      "align_vocab": 14965,
+      "safetensors_params_bf16": 456018823,
+      "approx_weight_gb_bf16": 0.91,
+      "approx_weight_gb_fp32": 1.82
+    },
+    "full": {
+      "architectures": [
+        "CohereAsrV2ForConditionalGeneration"
+      ],
+      "model_type": "cohere_asr_v2",
+      "dtype": "torch.bfloat16",
+      "vocab_size": 16384,
+      "encoder_hidden": 1280,
+      "encoder_layers": 48,
+      "encoder_heads": 8,
+      "encoder_intermediate": 3840,
+      "mel_bins": 128,
+      "subsampling_factor": 8,
+      "decoder_hidden": 1024,
+      "decoder_layers": 8,
+      "decoder_start_token_id": 13764,
+      "pad_token_id": 2,
+      "bos_token_id": 4,
+      "eos_token_id": 3,
+      "word_timestamp_layer": 8,
+      "word_boundary_layer": 24,
+      "align_hidden": 256,
+      "align_vocab": 14965,
+      "safetensors_params_bf16": 2147302279,
+      "approx_weight_gb_bf16": 4.29,
+      "approx_weight_gb_fp32": 8.59
+    }
+  },
+  "feature_extractor_and_tokenizer_meta": {
+    "nano": {
+      "sampling_rate": 16000,
+      "feature_size": 128,
+      "hop_length": 160,
+      "n_fft": 512,
+      "win_length": 400,
+      "max_audio_clip_s": 35,
+      "overlap_chunk_second": 5,
+      "tokenizer_len": 16384,
+      "bos": "<|startoftranscript|>",
+      "eos": "<|endoftext|>"
+    },
+    "full": {
+      "sampling_rate": 16000,
+      "feature_size": 128,
+      "hop_length": 160,
+      "n_fft": 512,
+      "win_length": 400,
+      "max_audio_clip_s": 35,
+      "overlap_chunk_second": 5,
+      "tokenizer_len": 16384,
+      "bos": "<|startoftranscript|>",
+      "eos": "<|endoftext|>"
+    }
+  },
+  "processor_api_compatible": true,
+  "input_keys_identical": true,
+  "repo_asr_path": {
+    "cli_sizes": [
+      "nano",
+      "full"
+    ],
+    "ASR_MODEL_IDS_full": "CohereLabs/cohere-transcribe-2.0",
+    "load_path": "AutoModelForSpeechSeq2Seq + AutoProcessor",
+    "timestamps": "generate(return_alignment_logits=True) + align_word_timestamps"
+  },
+  "host": {
+    "torch": "2.11.0+cpu",
+    "ram_total_gb": 16.8,
+    "ram_available_gb": 3.7,
+    "full_model_cached": true,
+    "nano_model_cached": true
+  }
+}

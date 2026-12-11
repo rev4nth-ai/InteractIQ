@@ -1,0 +1,32 @@
+{
+  "phase": "8",
+  "compiled_at_utc": "2026-12-10T13:00:00+00:00",
+  "fabricated_scores": false,
+  "phase7_baseline_preserved": true,
+  "tests": {
+    "pytest": "101 passed",
+    "note": "Full suite after Phase 8 code changes"
+  },
+  "profile_30s_full_file": {
+    "source": "reports/phase8_performance_profile.json",
+    "duration_s": 30.0,
+    "pipeline_rtf": 4.94051966666666,
+    "asr_s": 137.9549135999987,
+    "vad_s": 1.2559729999993579,
+    "p2_embed_s": 8.883776200000284,
+    "peak_rss_mb": 1587.65625
+  },
+  "question_rescore": {
+    "source": "reports/phase8_question_rescore.json",
+    "note": "Detector only; ASR/timeline frozen from Phase 7 outputs"
+  },
+  "rtf_under_1_target": {
+    "achieved": false,
+    "reason": "Cohere Transcribe 2 Nano full-file CPU generate dominates (~93% wall on 30s profile; Phase 7 RTF 3.5–5.1 on 600s)"
+  },
+  "code_changes": [
+    "vad.py: process-level Silero cache",
+    "clustering.py: sim-threshold K + stronger silhouette penalty",
+    "questions.py: sentence-level detection, stricter teacher rules"
+  ]
+}

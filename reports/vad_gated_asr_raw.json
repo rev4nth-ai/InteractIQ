@@ -1,0 +1,361 @@
+{
+  "hardware": {
+    "torch_threads": {
+      "logical_cpus": 16,
+      "threads": 4,
+      "torch_set": true,
+      "torch_version": "2.11.0+cpu",
+      "cuda": false
+    },
+    "cuda": false
+  },
+  "pad_s": 0.15,
+  "asr_runs_per_mode": 2,
+  "model_load_s": 13.479748299996572,
+  "fixtures": [
+    {
+      "file": "opensource_2spk_30s.wav",
+      "duration_s": 30.0,
+      "num_vad_segments": 2,
+      "speech_s": 22.857999999999997,
+      "speech_ratio": 0.7619333333333332,
+      "gated_intervals": 2,
+      "gated_audio_s": 23.308,
+      "full_file": {
+        "runs": [
+          {
+            "run": 1,
+            "label": "warm_1",
+            "asr_wall_s": 130.3452763000023,
+            "asr_rtf": 4.34484254333341,
+            "num_words": 82,
+            "full_text_preview": "Hello? Hello. Oh, hello. I didn't know you were there. Neither did I. Okay, I thought, you know, I heard a beep. This is Diane in New Jersey. Um, and I'm Sheila in Texas, originally from Chicago. Oh, I'm originally from Chicago also. I'm in New Jersey now, though. Well, there isn't that much difference. At least, um, you know, they all call me a Yankee down here, so what can I say? Oh, I don't hea",
+            "timestamp_check": {
+              "ok": true,
+              "issues": [],
+              "n": 82
+            }
+          },
+          {
+            "run": 2,
+            "label": "warm_2",
+            "asr_wall_s": 128.40538709999964,
+            "asr_rtf": 4.280179569999988,
+            "num_words": 82,
+            "full_text_preview": "Hello? Hello. Oh, hello. I didn't know you were there. Neither did I. Okay, I thought, you know, I heard a beep. This is Diane in New Jersey. Um, and I'm Sheila in Texas, originally from Chicago. Oh, I'm originally from Chicago also. I'm in New Jersey now, though. Well, there isn't that much difference. At least, um, you know, they all call me a Yankee down here, so what can I say? Oh, I don't hea",
+            "timestamp_check": {
+              "ok": true,
+              "issues": [],
+              "n": 82
+            }
+          }
+        ],
+        "asr_wall_mean_s": 129.37533170000097,
+        "asr_rtf_mean": 4.312511056666699,
+        "num_words_last": 82,
+        "preview_last": "Hello? Hello. Oh, hello. I didn't know you were there. Neither did I. Okay, I thought, you know, I heard a beep. This is Diane in New Jersey. Um, and I'm Sheila in Texas, originally from Chicago. Oh, I'm originally from Chicago also. I'm in New Jersey now, though. Well, there isn't that much difference. At least, um, you know, they all call me a Yankee down here, so what can I say? Oh, I don't hea"
+      },
+      "per_segment": {
+        "runs": [
+          {
+            "run": 1,
+            "label": "warm_1",
+            "asr_wall_s": 103.7146079999984,
+            "asr_rtf": 3.457153599999947,
+            "num_words": 82,
+            "full_text_preview": "Hello. Hello. Oh, hello. I didn't know you were there. Neither did I. Okay, they I thought, you know, I heard a beep. This is Diane in New Jersey. Um, and I'm Sheila in Texas, originally from Chicago. Oh, I'm originally from Chicago also. I'm in New Jersey now though. Well, there isn't that much difference. At least, um, you know, they all call me a Yankee down here, so we'll kind of say. I don't ",
+            "timestamp_check": {
+              "ok": true,
+              "issues": [],
+              "n": 82
+            }
+          },
+          {
+            "run": 2,
+            "label": "warm_2",
+            "asr_wall_s": 93.00518499999816,
+            "asr_rtf": 3.1001728333332723,
+            "num_words": 82,
+            "full_text_preview": "Hello. Hello. Oh, hello. I didn't know you were there. Neither did I. Okay, they I thought, you know, I heard a beep. This is Diane in New Jersey. Um, and I'm Sheila in Texas, originally from Chicago. Oh, I'm originally from Chicago also. I'm in New Jersey now though. Well, there isn't that much difference. At least, um, you know, they all call me a Yankee down here, so we'll kind of say. I don't ",
+            "timestamp_check": {
+              "ok": true,
+              "issues": [],
+              "n": 82
+            }
+          }
+        ],
+        "asr_wall_mean_s": 98.35989649999829,
+        "asr_rtf_mean": 3.2786632166666094,
+        "num_words_last": 82,
+        "preview_last": "Hello. Hello. Oh, hello. I didn't know you were there. Neither did I. Okay, they I thought, you know, I heard a beep. This is Diane in New Jersey. Um, and I'm Sheila in Texas, originally from Chicago. Oh, I'm originally from Chicago also. I'm in New Jersey now though. Well, there isn't that much difference. At least, um, you know, they all call me a Yankee down here, so we'll kind of say. I don't "
+      },
+      "asr_speedup_vs_full": 1.315326025175344
+    },
+    {
+      "file": "opensource_2spk_60s.wav",
+      "duration_s": 60.0,
+      "num_vad_segments": 15,
+      "speech_s": 32.901999999999994,
+      "speech_ratio": 0.5483666666666666,
+      "gated_intervals": 15,
+      "gated_audio_s": 37.25199999999996,
+      "full_file": {
+        "runs": [
+          {
+            "run": 1,
+            "label": "warm_1",
+            "asr_wall_s": 167.68639200000325,
+            "asr_rtf": 2.794773200000054,
+            "num_words": 2,
+            "full_text_preview": "\u55ef,\u6211\u4eca\u5929\u62ff\u624b\u673a\u5f55\u4e00\u6bb5\u90fd\u80fd\u90fd\u80fd\u53d1\u7ed9\u4f60\u597d\u4e86\u3002\u4ed6\u73b0\u5728\u6b63\u5728\u548c\u548c\u90a3\u4e2a\u4ed6\u4eec\u5728\u8ba8\u8bba\u7389\u7c73\u7684\u4e8b\u60c5\u3002\u55ef,\u5bf9\u5bf9,\u8fd9\u4e2a\u4e5f\u53ef\u4ee5,\u4f46\u662f\u8981\u8f6c\u5230\u6211\u4eec\u4e00\u4e2a\u683c\u5f0f\u3002\u5443,\u5982\u679c\u4f60\u8981\u5b58\u90a3\u4e2a\u5b57\u5e55\u7684\u90a3\u4e2a\u5185\u5bb9,\u505a\u5c31\u662f\u505a\u6587\u6587\u5d4c\u5165,\u7136\u540e\u53d8\u6210\u786c\u6591\u70b9\u7684\u90a3\u4e2a\u5411\u91cf\u5411\u91cf\u7684\u8bdd,\u4f60\u662f\u5b58\u5728JSON\u91cc\u5417? \u55ef\u55ef,\u6211\u8fd8\u6709\u8fd9\u6837\u7684\u7f51\u7ad9\u3002\u55ef,\u597d,\u6211\u660e\u767d\u4e86\u3002\u5982\u679c\u662f,\u5443,\u5982\u679c\u662f\u5b58\u5728JSON\u91cc\u7684\u8bdd,\u90a3\u6211\u89c9\u5f97,\u55ef,\u6211\u4eec\u53ef\u4ee5\u7528JSON\u81ea\u5df1\u81ea\u5df1\u505a\u4e00\u4e2a\u5b57\u5e55,\u5c31\u9664\u4e86SRT\u4ee5\u5916,\u6211\u4eec\u53ef\u4ee5\u7528JSON\u81ea\u5df1\u505a\u4e00\u4e2a\u3002",
+            "timestamp_check": {
+              "ok": true,
+              "issues": [],
+              "n": 2
+            }
+          },
+          {
+            "run": 2,
+            "label": "warm_2",
+            "asr_wall_s": 166.59391239999968,
+            "asr_rtf": 2.7765652066666613,
+            "num_words": 2,
+            "full_text_preview": "\u55ef,\u6211\u4eca\u5929\u62ff\u624b\u673a\u5f55\u4e00\u6bb5\u90fd\u80fd\u90fd\u80fd\u53d1\u7ed9\u4f60\u597d\u4e86\u3002\u4ed6\u73b0\u5728\u6b63\u5728\u548c\u548c\u90a3\u4e2a\u4ed6\u4eec\u5728\u8ba8\u8bba\u7389\u7c73\u7684\u4e8b\u60c5\u3002\u55ef,\u5bf9\u5bf9,\u8fd9\u4e2a\u4e5f\u53ef\u4ee5,\u4f46\u662f\u8981\u8f6c\u5230\u6211\u4eec\u4e00\u4e2a\u683c\u5f0f\u3002\u5443,\u5982\u679c\u4f60\u8981\u5b58\u90a3\u4e2a\u5b57\u5e55\u7684\u90a3\u4e2a\u5185\u5bb9,\u505a\u5c31\u662f\u505a\u6587\u6587\u5d4c\u5165,\u7136\u540e\u53d8\u6210\u786c\u6591\u70b9\u7684\u90a3\u4e2a\u5411\u91cf\u5411\u91cf\u7684\u8bdd,\u4f60\u662f\u5b58\u5728JSON\u91cc\u5417? \u55ef\u55ef,\u6211\u8fd8\u6709\u8fd9\u6837\u7684\u7f51\u7ad9\u3002\u55ef,\u597d,\u6211\u660e\u767d\u4e86\u3002\u5982\u679c\u662f,\u5443,\u5982\u679c\u662f\u5b58\u5728JSON\u91cc\u7684\u8bdd,\u90a3\u6211\u89c9\u5f97,\u55ef,\u6211\u4eec\u53ef\u4ee5\u7528JSON\u81ea\u5df1\u81ea\u5df1\u505a\u4e00\u4e2a\u5b57\u5e55,\u5c31\u9664\u4e86SRT\u4ee5\u5916,\u6211\u4eec\u53ef\u4ee5\u7528JSON\u81ea\u5df1\u505a\u4e00\u4e2a\u3002",
+            "timestamp_check": {
+              "ok": true,
+              "issues": [],
+              "n": 2
+            }
+          }
+        ],
+        "asr_wall_mean_s": 167.14015220000147,
+        "asr_rtf_mean": 2.7856692033333577,
+        "num_words_last": 2,
+        "preview_last": "\u55ef,\u6211\u4eca\u5929\u62ff\u624b\u673a\u5f55\u4e00\u6bb5\u90fd\u80fd\u90fd\u80fd\u53d1\u7ed9\u4f60\u597d\u4e86\u3002\u4ed6\u73b0\u5728\u6b63\u5728\u548c\u548c\u90a3\u4e2a\u4ed6\u4eec\u5728\u8ba8\u8bba\u7389\u7c73\u7684\u4e8b\u60c5\u3002\u55ef,\u5bf9\u5bf9,\u8fd9\u4e2a\u4e5f\u53ef\u4ee5,\u4f46\u662f\u8981\u8f6c\u5230\u6211\u4eec\u4e00\u4e2a\u683c\u5f0f\u3002\u5443,\u5982\u679c\u4f60\u8981\u5b58\u90a3\u4e2a\u5b57\u5e55\u7684\u90a3\u4e2a\u5185\u5bb9,\u505a\u5c31\u662f\u505a\u6587\u6587\u5d4c\u5165,\u7136\u540e\u53d8\u6210\u786c\u6591\u70b9\u7684\u90a3\u4e2a\u5411\u91cf\u5411\u91cf\u7684\u8bdd,\u4f60\u662f\u5b58\u5728JSON\u91cc\u5417? \u55ef\u55ef,\u6211\u8fd8\u6709\u8fd9\u6837\u7684\u7f51\u7ad9\u3002\u55ef,\u597d,\u6211\u660e\u767d\u4e86\u3002\u5982\u679c\u662f,\u5443,\u5982\u679c\u662f\u5b58\u5728JSON\u91cc\u7684\u8bdd,\u90a3\u6211\u89c9\u5f97,\u55ef,\u6211\u4eec\u53ef\u4ee5\u7528JSON\u81ea\u5df1\u81ea\u5df1\u505a\u4e00\u4e2a\u5b57\u5e55,\u5c31\u9664\u4e86SRT\u4ee5\u5916,\u6211\u4eec\u53ef\u4ee5\u7528JSON\u81ea\u5df1\u505a\u4e00\u4e2a\u3002"
+      },
+      "per_segment": {
+        "runs": [
+          {
+            "run": 1,
+            "label": "warm_1",
+            "asr_wall_s": 88.40931699999783,
+            "asr_rtf": 1.4734886166666306,
+            "num_words": 19,
+            "full_text_preview": "\u55ef,\u6211\u4eca\u5929\u6253\u624b\u673a\u5f55\u4e00\u6bb5,\u90fd\u80fd\u90fd\u80fd\u53d1\u7ed9\u4f60\u597d\u4e86\u3002 What the fuck? Um,\u4ed6\u73b0\u5728\u6b63\u5728\u548c\u548c\u90a3\u4e2a\u4ed6\u5728\u8ba8\u8bba\u7389\u7c73\u7684\u4e8b\u60c5\u3002 Uh... Fuck. \u5bf9\u5bf9,\u8fd9\u4e2a\u4e5f\u53ef\u4ee5,\u4f46\u662f\u8981\u8f6c\u5230\u6211\u4eec\u4e00\u4e2a\u683c\u5f0f\u3002 \u5443,\u5982\u679c\u4f60\u8981\u5b58\u90a3\u4e2a\u5b57\u5e55\u7684\u90a3\u4e2a\u3002 \u5185\u5bb9\u505a\u5c31\u662f\u505a\u70b9\u6587\u672c\u5d4c\u5165,\u7136\u540e\u53d8\u6210inbunding\u7684\u90a3\u4e2a\u5411\u91cf,\u5411\u91cf\u7684\u8bdd,\u4f60\u662f\u5b58\u5728JSON\u91cc\u5417? Oh my. Hmm. Oh. \u8fd8\u6709\u8fd9\u6837\u7684\u7f51\u7ad9 Yeah. \u554a,\u6211\u660e\u767d\u4e86,\u5982\u679c\u662f\u3002 Uh... \u5982\u679c\u662f\u5b58\u5728JSON\u91cc\u7684\u8bdd,\u90a3\u6211\u89c9\u5f97,\u55ef,\u6211\u4eec\u53ef\u4ee5\u7528JSON\u81ea\u5df1\u81ea\u5df1\u505a\u4e00\u4e2a\u5b57\u5e55,\u5c31\u662f\u9664\u4e86SRT\u4ee5\u5916,\u6211\u4eec\u53ef\u4ee5\u7528JSON\u53bb\u505a\u4e00\u4e2a\u3002",
+            "timestamp_check": {
+              "ok": true,
+              "issues": [],
+              "n": 19
+            }
+          },
+          {
+            "run": 2,
+            "label": "warm_2",
+            "asr_wall_s": 91.49098569999478,
+            "asr_rtf": 1.5248497616665797,
+            "num_words": 19,
+            "full_text_preview": "\u55ef,\u6211\u4eca\u5929\u6253\u624b\u673a\u5f55\u4e00\u6bb5,\u90fd\u80fd\u90fd\u80fd\u53d1\u7ed9\u4f60\u597d\u4e86\u3002 What the fuck? Um,\u4ed6\u73b0\u5728\u6b63\u5728\u548c\u548c\u90a3\u4e2a\u4ed6\u5728\u8ba8\u8bba\u7389\u7c73\u7684\u4e8b\u60c5\u3002 Uh... Fuck. \u5bf9\u5bf9,\u8fd9\u4e2a\u4e5f\u53ef\u4ee5,\u4f46\u662f\u8981\u8f6c\u5230\u6211\u4eec\u4e00\u4e2a\u683c\u5f0f\u3002 \u5443,\u5982\u679c\u4f60\u8981\u5b58\u90a3\u4e2a\u5b57\u5e55\u7684\u90a3\u4e2a\u3002 \u5185\u5bb9\u505a\u5c31\u662f\u505a\u70b9\u6587\u672c\u5d4c\u5165,\u7136\u540e\u53d8\u6210inbunding\u7684\u90a3\u4e2a\u5411\u91cf,\u5411\u91cf\u7684\u8bdd,\u4f60\u662f\u5b58\u5728JSON\u91cc\u5417? Oh my. Hmm. Oh. \u8fd8\u6709\u8fd9\u6837\u7684\u7f51\u7ad9 Yeah. \u554a,\u6211\u660e\u767d\u4e86,\u5982\u679c\u662f\u3002 Uh... \u5982\u679c\u662f\u5b58\u5728JSON\u91cc\u7684\u8bdd,\u90a3\u6211\u89c9\u5f97,\u55ef,\u6211\u4eec\u53ef\u4ee5\u7528JSON\u81ea\u5df1\u81ea\u5df1\u505a\u4e00\u4e2a\u5b57\u5e55,\u5c31\u662f\u9664\u4e86SRT\u4ee5\u5916,\u6211\u4eec\u53ef\u4ee5\u7528JSON\u53bb\u505a\u4e00\u4e2a\u3002",
+            "timestamp_check": {
+              "ok": true,
+              "issues": [],
+              "n": 19
+            }
+          }
+        ],
+        "asr_wall_mean_s": 89.9501513499963,
+        "asr_rtf_mean": 1.499169189166605,
+        "num_words_last": 19,
+        "preview_last": "\u55ef,\u6211\u4eca\u5929\u6253\u624b\u673a\u5f55\u4e00\u6bb5,\u90fd\u80fd\u90fd\u80fd\u53d1\u7ed9\u4f60\u597d\u4e86\u3002 What the fuck? Um,\u4ed6\u73b0\u5728\u6b63\u5728\u548c\u548c\u90a3\u4e2a\u4ed6\u5728\u8ba8\u8bba\u7389\u7c73\u7684\u4e8b\u60c5\u3002 Uh... Fuck. \u5bf9\u5bf9,\u8fd9\u4e2a\u4e5f\u53ef\u4ee5,\u4f46\u662f\u8981\u8f6c\u5230\u6211\u4eec\u4e00\u4e2a\u683c\u5f0f\u3002 \u5443,\u5982\u679c\u4f60\u8981\u5b58\u90a3\u4e2a\u5b57\u5e55\u7684\u90a3\u4e2a\u3002 \u5185\u5bb9\u505a\u5c31\u662f\u505a\u70b9\u6587\u672c\u5d4c\u5165,\u7136\u540e\u53d8\u6210inbunding\u7684\u90a3\u4e2a\u5411\u91cf,\u5411\u91cf\u7684\u8bdd,\u4f60\u662f\u5b58\u5728JSON\u91cc\u5417? Oh my. Hmm. Oh. \u8fd8\u6709\u8fd9\u6837\u7684\u7f51\u7ad9 Yeah. \u554a,\u6211\u660e\u767d\u4e86,\u5982\u679c\u662f\u3002 Uh... \u5982\u679c\u662f\u5b58\u5728JSON\u91cc\u7684\u8bdd,\u90a3\u6211\u89c9\u5f97,\u55ef,\u6211\u4eec\u53ef\u4ee5\u7528JSON\u81ea\u5df1\u81ea\u5df1\u505a\u4e00\u4e2a\u5b57\u5e55,\u5c31\u662f\u9664\u4e86SRT\u4ee5\u5916,\u6211\u4eec\u53ef\u4ee5\u7528JSON\u53bb\u505a\u4e00\u4e2a\u3002"
+      },
+      "asr_speedup_vs_full": 1.8581419785460798
+    },
+    {
+      "file": "opensource_3spk_40s.wav",
+      "duration_s": 39.9733125,
+      "num_vad_segments": 7,
+      "speech_s": 14.251312500000001,
+      "speech_ratio": 0.35652067864028036,
+      "gated_intervals": 7,
+      "gated_audio_s": 16.201312499999986,
+      "full_file": {
+        "runs": [
+          {
+            "run": 1,
+            "label": "warm_1",
+            "asr_wall_s": 298.8058493999997,
+            "asr_rtf": 7.475133550665828,
+            "num_words": 294,
+            "full_text_preview": "I think that's all. I think I'm gonna stop. I'm gonna stop. I'm gonna stop. I'm gonna stop. In fact, just grit to get it up that way. This is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this i",
+            "timestamp_check": {
+              "ok": true,
+              "issues": [],
+              "n": 294
+            }
+          },
+          {
+            "run": 2,
+            "label": "warm_2",
+            "asr_wall_s": 291.79760220000026,
+            "asr_rtf": 7.299810397249422,
+            "num_words": 294,
+            "full_text_preview": "I think that's all. I think I'm gonna stop. I'm gonna stop. I'm gonna stop. I'm gonna stop. In fact, just grit to get it up that way. This is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this i",
+            "timestamp_check": {
+              "ok": true,
+              "issues": [],
+              "n": 294
+            }
+          }
+        ],
+        "asr_wall_mean_s": 295.3017258,
+        "asr_rtf_mean": 7.3874719739576244,
+        "num_words_last": 294,
+        "preview_last": "I think that's all. I think I'm gonna stop. I'm gonna stop. I'm gonna stop. I'm gonna stop. In fact, just grit to get it up that way. This is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this i"
+      },
+      "per_segment": {
+        "runs": [
+          {
+            "run": 1,
+            "label": "warm_1",
+            "asr_wall_s": 56.855911900005594,
+            "asr_rtf": 1.422346769485406,
+            "num_words": 24,
+            "full_text_preview": "Myself. Go, I. Oh, Gingylo, I'm gonna cut that. Oh, more, more, more. \u3053\u308c\u4ee5\u4e0a\u59c9\u3055\u3093\u4fae\u8fb1\u3057\u305f\u3089\u8a31\u3055\u306a\u3044\u3002 Got the... \u3042\u3068, it's gonna stop. So, so, so, please don't look. in just a quick bit of a chest that I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I hav",
+            "timestamp_check": {
+              "ok": true,
+              "issues": [],
+              "n": 24
+            }
+          },
+          {
+            "run": 2,
+            "label": "warm_2",
+            "asr_wall_s": 56.17680539999856,
+            "asr_rtf": 1.4053577721385626,
+            "num_words": 24,
+            "full_text_preview": "Myself. Go, I. Oh, Gingylo, I'm gonna cut that. Oh, more, more, more. \u3053\u308c\u4ee5\u4e0a\u59c9\u3055\u3093\u4fae\u8fb1\u3057\u305f\u3089\u8a31\u3055\u306a\u3044\u3002 Got the... \u3042\u3068, it's gonna stop. So, so, so, please don't look. in just a quick bit of a chest that I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I hav",
+            "timestamp_check": {
+              "ok": true,
+              "issues": [],
+              "n": 24
+            }
+          }
+        ],
+        "asr_wall_mean_s": 56.516358650002076,
+        "asr_rtf_mean": 1.4138522708119843,
+        "num_words_last": 24,
+        "preview_last": "Myself. Go, I. Oh, Gingylo, I'm gonna cut that. Oh, more, more, more. \u3053\u308c\u4ee5\u4e0a\u59c9\u3055\u3093\u4fae\u8fb1\u3057\u305f\u3089\u8a31\u3055\u306a\u3044\u3002 Got the... \u3042\u3068, it's gonna stop. So, so, so, please don't look. in just a quick bit of a chest that I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I hav"
+      },
+      "asr_speedup_vs_full": 5.22506638527019
+    }
+  ],
+  "full_pipeline_cli": [
+    {
+      "file": "opensource_2spk_30s.wav",
+      "asr_mode": "full_file",
+      "full_wall_s": 81.720645100002,
+      "full_rtf": 2.7240215033334,
+      "exit_code": 0,
+      "p1_realtime_factor": 2.392598429999877,
+      "p1_timings_s": {
+        "load_s": 0.0010167000000365078,
+        "vad_s": 0.7446066999982577,
+        "asr_s": 71.03232570000546,
+        "total_s": 71.77795289999631
+      },
+      "num_vad_segments": 2,
+      "num_words": 82,
+      "speech_s": 22.857999999999997,
+      "full_text_preview": "Hello? Hello. Oh, hello. I didn't know you were there. Neither did I. Okay, I thought, you know, I heard a beep. This is Diane in New Jersey. Um, and I'm Sheila in Texas, originally from Chicago. Oh, I'm originally from Chicago also. I'm in New Jersey now, though. Well, there isn't that much difference. At least, um, you know, they all call me a Yankee down here, so what can I say? Oh, I don't hear that in New Jersey now."
+    },
+    {
+      "file": "opensource_2spk_30s.wav",
+      "asr_mode": "per_segment",
+      "full_wall_s": 72.78372600000148,
+      "full_rtf": 2.426124200000049,
+      "exit_code": 0,
+      "p1_realtime_factor": 2.07577384999992,
+      "p1_timings_s": {
+        "load_s": 0.0010533000022405759,
+        "vad_s": 0.9346187000046484,
+        "asr_s": 61.33753979999892,
+        "total_s": 62.273215499997605
+      },
+      "num_vad_segments": 2,
+      "num_words": 82,
+      "speech_s": 22.857999999999997,
+      "full_text_preview": "Hello. Hello. Oh, hello. I didn't know you were there. Neither did I. Okay, they I thought, you know, I heard a beep. This is Diane in New Jersey. Um, and I'm Sheila in Texas, originally from Chicago. Oh, I'm originally from Chicago also. I'm in New Jersey now though. Well, there isn't that much difference. At least, um, you know, they all call me a Yankee down here, so we'll kind of say. I don't hear that in New Jersey now."
+    },
+    {
+      "file": "opensource_2spk_60s.wav",
+      "asr_mode": "full_file",
+      "full_wall_s": 172.24573239999881,
+      "full_rtf": 2.870762206666647,
+      "exit_code": 0,
+      "p1_realtime_factor": 2.6666163800000504,
+      "p1_timings_s": {
+        "load_s": 0.0021217999965301715,
+        "vad_s": 1.0604183999967063,
+        "asr_s": 158.93443649999972,
+        "total_s": 159.99698280000302
+      },
+      "num_vad_segments": 15,
+      "num_words": 2,
+      "speech_s": 32.901999999999994,
+      "full_text_preview": "\u55ef,\u6211\u4eca\u5929\u62ff\u624b\u673a\u5f55\u4e00\u6bb5\u90fd\u80fd\u90fd\u80fd\u53d1\u7ed9\u4f60\u597d\u4e86\u3002\u4ed6\u73b0\u5728\u6b63\u5728\u548c\u548c\u90a3\u4e2a\u4ed6\u4eec\u5728\u8ba8\u8bba\u7389\u7c73\u7684\u4e8b\u60c5\u3002\u55ef,\u5bf9\u5bf9,\u8fd9\u4e2a\u4e5f\u53ef\u4ee5,\u4f46\u662f\u8981\u8f6c\u5230\u6211\u4eec\u4e00\u4e2a\u683c\u5f0f\u3002\u5443,\u5982\u679c\u4f60\u8981\u5b58\u90a3\u4e2a\u5b57\u5e55\u7684\u90a3\u4e2a\u5185\u5bb9,\u505a\u5c31\u662f\u505a\u6587\u6587\u5d4c\u5165,\u7136\u540e\u53d8\u6210\u786c\u6591\u70b9\u7684\u90a3\u4e2a\u5411\u91cf\u5411\u91cf\u7684\u8bdd,\u4f60\u662f\u5b58\u5728JSON\u91cc\u5417? \u55ef\u55ef,\u6211\u8fd8\u6709\u8fd9\u6837\u7684\u7f51\u7ad9\u3002\u55ef,\u597d,\u6211\u660e\u767d\u4e86\u3002\u5982\u679c\u662f,\u5443,\u5982\u679c\u662f\u5b58\u5728JSON\u91cc\u7684\u8bdd,\u90a3\u6211\u89c9\u5f97,\u55ef,\u6211\u4eec\u53ef\u4ee5\u7528JSON\u81ea\u5df1\u81ea\u5df1\u505a\u4e00\u4e2a\u5b57\u5e55,\u5c31\u9664\u4e86SRT\u4ee5\u5916,\u6211\u4eec\u53ef\u4ee5\u7528JSON\u81ea\u5df1\u505a\u4e00\u4e2a\u3002"
+    },
+    {
+      "file": "opensource_2spk_60s.wav",
+      "asr_mode": "per_segment",
+      "full_wall_s": 99.37083800000255,
+      "full_rtf": 1.6561806333333757,
+      "exit_code": 0,
+      "p1_realtime_factor": 1.4610478449999695,
+      "p1_timings_s": {
+        "load_s": 0.0017261000029975548,
+        "vad_s": 1.010800100004417,
+        "asr_s": 86.65034029999515,
+        "total_s": 87.66287069999817
+      },
+      "num_vad_segments": 15,
+      "num_words": 19,
+      "speech_s": 32.901999999999994,
+      "full_text_preview": "\u55ef,\u6211\u4eca\u5929\u6253\u624b\u673a\u5f55\u4e00\u6bb5,\u90fd\u80fd\u90fd\u80fd\u53d1\u7ed9\u4f60\u597d\u4e86\u3002 What the fuck? Um,\u4ed6\u73b0\u5728\u6b63\u5728\u548c\u548c\u90a3\u4e2a\u4ed6\u5728\u8ba8\u8bba\u7389\u7c73\u7684\u4e8b\u60c5\u3002 Uh... Fuck. \u5bf9\u5bf9,\u8fd9\u4e2a\u4e5f\u53ef\u4ee5,\u4f46\u662f\u8981\u8f6c\u5230\u6211\u4eec\u4e00\u4e2a\u683c\u5f0f\u3002 \u5443,\u5982\u679c\u4f60\u8981\u5b58\u90a3\u4e2a\u5b57\u5e55\u7684\u90a3\u4e2a\u3002 \u5185\u5bb9\u505a\u5c31\u662f\u505a\u70b9\u6587\u672c\u5d4c\u5165,\u7136\u540e\u53d8\u6210inbunding\u7684\u90a3\u4e2a\u5411\u91cf,\u5411\u91cf\u7684\u8bdd,\u4f60\u662f\u5b58\u5728JSON\u91cc\u5417? Oh my. Hmm. Oh. \u8fd8\u6709\u8fd9\u6837\u7684\u7f51\u7ad9 Yeah. \u554a,\u6211\u660e\u767d\u4e86,\u5982\u679c\u662f\u3002 Uh... \u5982\u679c\u662f\u5b58\u5728JSON\u91cc\u7684\u8bdd,\u90a3\u6211\u89c9\u5f97,\u55ef,\u6211\u4eec\u53ef\u4ee5\u7528JSON\u81ea\u5df1\u81ea\u5df1\u505a\u4e00\u4e2a\u5b57\u5e55,\u5c31\u662f\u9664\u4e86SRT\u4ee5\u5916,\u6211\u4eec\u53ef\u4ee5\u7528JSON\u53bb\u505a\u4e00\u4e2a\u3002"
+    },
+    {
+      "file": "opensource_3spk_40s.wav",
+      "asr_mode": "full_file",
+      "full_wall_s": 250.49214900000516,
+      "full_rtf": 6.266484645224365,
+      "exit_code": 0,
+      "p1_realtime_factor": 6.049939959316525,
+      "p1_timings_s": {
+        "load_s": 0.001304699995671399,
+        "vad_s": 0.7720872999998392,
+        "asr_s": 241.06274370000028,
+        "total_s": 241.83614059999672
+      },
+      "num_vad_segments": 7,
+      "num_words": 294,
+      "speech_s": 14.251312500000001,
+      "full_text_preview": "I think that's all. I think I'm gonna stop. I'm gonna stop. I'm gonna stop. I'm gonna stop. In fact, just grit to get it up that way. This is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, this is the, th"
+    },
+    {
+      "file": "opensource_3spk_40s.wav",
+      "asr_mode": "per_segment",
+      "full_wall_s": 62.386268800000835,
+      "full_rtf": 1.560697998195692,
+      "exit_code": 0,
+      "p1_realtime_factor": 1.3450874830549735,
+      "p1_timings_s": {
+        "load_s": 0.0012934000042150728,
+        "vad_s": 0.8790889000010793,
+        "asr_s": 52.887217299998156,
+        "total_s": 53.767602299994905
+      },
+      "num_vad_segments": 7,
+      "num_words": 24,
+      "speech_s": 14.251312500000001,
+      "full_text_preview": "Myself. Go, I. Oh, Gingylo, I'm gonna cut that. Oh, more, more, more. \u3053\u308c\u4ee5\u4e0a\u59c9\u3055\u3093\u4fae\u8fb1\u3057\u305f\u3089\u8a31\u3055\u306a\u3044\u3002 Got the... \u3042\u3068, it's gonna stop. So, so, so, please don't look. in just a quick bit of a chest that I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I have. I"
+    }
+  ]
+}

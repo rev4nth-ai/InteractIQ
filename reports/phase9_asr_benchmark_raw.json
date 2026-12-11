@@ -1,0 +1,175 @@
+{
+  "created_at_utc": "2026-12-10T13:04:49.463914+00:00",
+  "audio": "D:\\aiready9-11\\data\\raw\\opensource_2spk_30s.wav",
+  "model": "CohereLabs/cohere-transcribe-2.0-nano",
+  "rows": [
+    {
+      "experiment": "cold_model_load",
+      "threads": 4,
+      "asr_mode": "n/a",
+      "alignment": "n/a",
+      "wall_s": 13.604,
+      "audio_s": 30.0,
+      "rtf": null,
+      "words": null,
+      "note": "load_asr only"
+    },
+    {
+      "experiment": "warmup_discarded",
+      "threads": 4,
+      "asr_mode": "full_file",
+      "alignment": true,
+      "wall_s": null,
+      "audio_s": 30.0,
+      "rtf": null,
+      "words": null,
+      "note": "discarded cold-ish first generate after load"
+    },
+    {
+      "experiment": "full_file",
+      "threads": 2,
+      "asr_mode": "full_file",
+      "alignment": true,
+      "wall_s": 110.093,
+      "audio_s": 30.0,
+      "rtf": 3.67,
+      "words": 82,
+      "note": "warm mean of 1; walls=[110.09]"
+    },
+    {
+      "experiment": "full_file",
+      "threads": 4,
+      "asr_mode": "full_file",
+      "alignment": true,
+      "wall_s": 53.641,
+      "audio_s": 30.0,
+      "rtf": 1.788,
+      "words": 82,
+      "note": "warm mean of 1; walls=[53.64]"
+    },
+    {
+      "experiment": "full_file",
+      "threads": 8,
+      "asr_mode": "full_file",
+      "alignment": true,
+      "wall_s": 62.905,
+      "audio_s": 30.0,
+      "rtf": 2.097,
+      "words": 82,
+      "note": "warm mean of 1; walls=[62.91]"
+    },
+    {
+      "experiment": "full_file",
+      "threads": 12,
+      "asr_mode": "full_file",
+      "alignment": true,
+      "wall_s": 59.606,
+      "audio_s": 30.0,
+      "rtf": 1.987,
+      "words": 82,
+      "note": "warm mean of 1; walls=[59.61]"
+    },
+    {
+      "experiment": "full_file_no_align",
+      "threads": 4,
+      "asr_mode": "full_file",
+      "alignment": false,
+      "wall_s": 66.574,
+      "audio_s": 30.0,
+      "rtf": 2.219,
+      "words": null,
+      "note": "warm mean of 1; walls=[66.57]"
+    },
+    {
+      "experiment": "per_segment",
+      "threads": 4,
+      "asr_mode": "per_segment",
+      "alignment": true,
+      "wall_s": 53.348,
+      "audio_s": 30.0,
+      "speech_s": 22.858,
+      "rtf": 1.778,
+      "words": 82,
+      "note": "warm mean of 1; vad_segs=2; walls=[53.35]"
+    },
+    {
+      "experiment": "per_segment",
+      "threads": 8,
+      "asr_mode": "per_segment",
+      "alignment": true,
+      "wall_s": 46.955,
+      "audio_s": 30.0,
+      "speech_s": 22.858,
+      "rtf": 1.565,
+      "words": 82,
+      "note": "warm mean of 1; vad_segs=2; walls=[46.96]"
+    },
+    {
+      "experiment": "ecapa_cold_3clips",
+      "threads": 4,
+      "asr_mode": "n/a",
+      "alignment": "n/a",
+      "wall_s": 6.556,
+      "audio_s": 2.0,
+      "rtf": null,
+      "words": null,
+      "note": "includes EncoderClassifier load"
+    },
+    {
+      "experiment": "ecapa_warm_3clips",
+      "threads": 4,
+      "asr_mode": "n/a",
+      "alignment": "n/a",
+      "wall_s": 1.484,
+      "audio_s": 2.0,
+      "rtf": null,
+      "words": null,
+      "note": "cached classifier"
+    },
+    {
+      "experiment": "ecapa_warm_8clips_bs1",
+      "threads": 4,
+      "asr_mode": "n/a",
+      "alignment": "n/a",
+      "wall_s": 4.16,
+      "audio_s": 2.0,
+      "rtf": null,
+      "words": null,
+      "note": "batch_size=1"
+    },
+    {
+      "experiment": "ecapa_warm_8clips_bs4",
+      "threads": 4,
+      "asr_mode": "n/a",
+      "alignment": "n/a",
+      "wall_s": 3.895,
+      "audio_s": 2.0,
+      "rtf": null,
+      "words": null,
+      "note": "batch_size=4"
+    },
+    {
+      "experiment": "ecapa_warm_8clips_bs8",
+      "threads": 4,
+      "asr_mode": "n/a",
+      "alignment": "n/a",
+      "wall_s": 3.865,
+      "audio_s": 2.0,
+      "rtf": null,
+      "words": null,
+      "note": "batch_size=8"
+    },
+    {
+      "experiment": "ecapa_warm_8clips_bs16",
+      "threads": 4,
+      "asr_mode": "n/a",
+      "alignment": "n/a",
+      "wall_s": 3.833,
+      "audio_s": 2.0,
+      "rtf": null,
+      "words": null,
+      "note": "batch_size=16"
+    }
+  ],
+  "phase7_8_baselines_preserved": true
+}

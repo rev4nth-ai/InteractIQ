@@ -1,0 +1,9 @@
+{
+  "recording_id": "yt_rec_a",
+  "labelled_range": {
+    "start_s": 0.0,
+    "end_s": 600.0
+  },
+  "annotator": "OCW-SRT",
+  "notes": "MIT 6.006 Lec 1 Peak Finding; clip 0\u2013600s teacher-led; CC BY-NC-SA. Derived from HtSuA80QTyo.srt; source_start_s=0.0; student_map={}. Transcript-timed labels (not model predictions)."
+}

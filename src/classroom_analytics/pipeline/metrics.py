@@ -213,12 +213,14 @@ def build_role_timeline(
                 }
             )
         role = role_map.get(seg.speaker_id, "student")
+        if role not in {"teacher", "student", "unassigned"}:
+            role = "student"
         rows.append(
             {
                 "start_s": round(seg.start_s, 3),
                 "end_s": round(seg.end_s, 3),
                 "speaker_id": seg.speaker_id,
-                "role": role if role in {"teacher", "student"} else "student",
+                "role": role,
             }
         )
         cursor = max(cursor, seg.end_s)

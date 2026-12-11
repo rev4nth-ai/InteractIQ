@@ -1,0 +1,58 @@
+{
+  "created_at_utc": "2026-12-10T14:54:32.558110+00:00",
+  "audio": "D:\\aiready9-11\\data\\raw\\opensource_2spk_30s.wav",
+  "duration_s": 30.0,
+  "phase7_8_9_baselines_preserved": true,
+  "rows": [
+    {
+      "experiment": "cold_asr_load",
+      "threads": 4,
+      "wall_s": 12.669
+    },
+    {
+      "experiment": "warm_full_file_asr",
+      "threads": 4,
+      "wall_s": 65.4,
+      "rtf": 2.18,
+      "words": 82,
+      "has_timestamps": true
+    },
+    {
+      "experiment": "warm_per_segment_asr",
+      "threads": 8,
+      "wall_s": 135.139,
+      "rtf": 4.505,
+      "words": 82,
+      "vad_segs": 1,
+      "has_timestamps": true
+    },
+    {
+      "experiment": "skip_asr_pipeline_warm_ecapa",
+      "threads": 8,
+      "preload_ecapa_s": 4.5,
+      "wall_s": 7.407,
+      "rtf": 0.247,
+      "embed_s": 6.225,
+      "cluster_s": 0.012,
+      "k": 2,
+      "peak_rss_mb": 1665.3,
+      "rss_delta_mb": 151.6
+    },
+    {
+      "experiment": "full_pipeline_warm_p1_p2",
+      "threads": 4,
+      "wall_s": 76.754,
+      "rtf": 2.558,
+      "asr_s": 64.889,
+      "embed_s": 11.111,
+      "cluster_s": 0.01,
+      "peak_rss_mb": 1575.5
+    },
+    {
+      "experiment": "cluster_300_windows",
+      "wall_s": 1.458,
+      "k": 1,
+      "method": "agglomerative_silhouette+mcs"
+    }
+  ]
+}

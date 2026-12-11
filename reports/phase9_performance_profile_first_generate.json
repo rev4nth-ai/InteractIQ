@@ -1,0 +1,47 @@
+{
+  "created_at_utc": "2026-12-10T13:08:58.178296+00:00",
+  "note": "First timed generate after preload (no discarded warmup). High variance vs warm microbench; retained for cold/first-generate comparison. Canonical warm profile is phase9_performance_profile.json after --asr-warmup.",
+  "audio": "data\\raw\\opensource_2spk_30s.wav",
+  "asr_mode": "full_file",
+  "skip_asr": false,
+  "speaker_count": "auto",
+  "duration_s": 30.0,
+  "timings_s": {
+    "load_s": 0.0014794999951845966,
+    "p1_load_s": 0.0014794999951845966,
+    "p1_vad_s": 1.3378668000004836,
+    "p1_asr_s": 188.8639856000009,
+    "p1_total_s": 190.2033375999963,
+    "vad_s": 1.3378668000004836,
+    "asr_s": 188.8639856000009,
+    "p2_total_s": 22.708573299998534,
+    "p2_windows_s": 0.004230899998219684,
+    "p2_embed_s": 22.536181299998134,
+    "p2_cluster_s": 0.16707640000095125,
+    "p2_timeline_s": 0.0010847000012290664,
+    "p3_s": 0.0023604000016348436,
+    "p4_s": 0.005138300002727192
+  },
+  "stage_wall_s": 212.91940389999945,
+  "pipeline_rtf": 7.0973134633333155,
+  "p1_rtf": 6.34011125333321,
+  "peak_rss_mb": 1604.08984375,
+  "rss_delta_mb": 1408.484375,
+  "k": 2,
+  "method": "agglomerative_silhouette",
+  "vad_segments": 2,
+  "meta": {
+    "threads": {
+      "logical_cpus": 16,
+      "threads": 4,
+      "torch_set": true,
+      "torch_version": "2.11.0+cpu",
+      "cuda": false
+    },
+    "rss_start_mb": 195.60546875,
+    "preload": true,
+    "preload_s": 19.471540200000163,
+    "duration_s": 30.0
+  },
+  "rtf_definition": "stage_wall_s / audio_duration_s (load+vad+asr+p2+p3+p4)"
+}

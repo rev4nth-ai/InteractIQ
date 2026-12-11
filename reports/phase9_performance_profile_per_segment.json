@@ -1,0 +1,46 @@
+{
+  "created_at_utc": "2026-12-10T13:11:04.454456+00:00",
+  "audio": "data\\raw\\opensource_2spk_30s.wav",
+  "asr_mode": "per_segment",
+  "skip_asr": false,
+  "speaker_count": "auto",
+  "duration_s": 30.0,
+  "timings_s": {
+    "load_s": 0.0011240000021643937,
+    "p1_load_s": 0.0011240000021643937,
+    "p1_vad_s": 1.444729400005599,
+    "p1_asr_s": 97.13432280000416,
+    "p1_total_s": 98.58018139999331,
+    "vad_s": 1.444729400005599,
+    "asr_s": 97.13432280000416,
+    "p2_total_s": 5.605630999998539,
+    "p2_windows_s": 0.00130899999930989,
+    "p2_embed_s": 5.559988699998939,
+    "p2_cluster_s": 0.04356949999782955,
+    "p2_timeline_s": 0.0007638000024599023,
+    "p3_s": 0.0013027999957557768,
+    "p4_s": 0.002084100000502076
+  },
+  "stage_wall_s": 104.18919410000672,
+  "pipeline_rtf": 3.4729731366668903,
+  "p1_rtf": 3.2860060466664436,
+  "peak_rss_mb": 1589.09765625,
+  "rss_delta_mb": 1392.6328125,
+  "k": 2,
+  "method": "agglomerative_silhouette",
+  "vad_segments": 2,
+  "meta": {
+    "threads": {
+      "logical_cpus": 16,
+      "threads": 8,
+      "torch_set": true,
+      "torch_version": "2.11.0+cpu",
+      "cuda": false
+    },
+    "rss_start_mb": 196.46484375,
+    "preload": true,
+    "preload_s": 16.32618690000527,
+    "duration_s": 30.0
+  },
+  "rtf_definition": "stage_wall_s / audio_duration_s (load+vad+asr+p2+p3+p4)"
+}

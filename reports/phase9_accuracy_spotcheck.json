@@ -1,0 +1,228 @@
+{
+  "recording_id": "yt_rec_a",
+  "frame_role_agreement": 0.7612,
+  "teacher_frames_gt": 2192,
+  "teacher_frames_pred": 1666,
+  "student_frames_pred": 75,
+  "silence_frames_gt": 208,
+  "silence_frames_pred": 659,
+  "student_fp_windows_vs_gt": [
+    {
+      "start_s": 0.0,
+      "end_s": 3.5,
+      "gt_role_at_start": "teacher"
+    },
+    {
+      "start_s": 3.75,
+      "end_s": 9.75,
+      "gt_role_at_start": "teacher"
+    },
+    {
+      "start_s": 10.5,
+      "end_s": 15.0,
+      "gt_role_at_start": "teacher"
+    },
+    {
+      "start_s": 15.25,
+      "end_s": 20.0,
+      "gt_role_at_start": "teacher"
+    }
+  ],
+  "pred_questions": [
+    {
+      "start_s": 0.07,
+      "end_s": 9.84,
+      "role": null,
+      "text": "The following content is provided under a Creative Commons license. Your support will help MIT OpenCourseWare continue to offer high-quality educational resourc"
+    },
+    {
+      "start_s": 63.26,
+      "end_s": 68.78,
+      "role": null,
+      "text": "about, uh, what this class is about from a standpoint of syllabus, what's expected of you."
+    },
+    {
+      "start_s": 116.48,
+      "end_s": 118.25,
+      "role": null,
+      "text": "And what I mean by that is"
+    },
+    {
+      "start_s": 125.37,
+      "end_s": 127.54,
+      "role": null,
+      "text": "based on how efficient these algorithms are."
+    },
+    {
+      "start_s": 176.01,
+      "end_s": 181.24,
+      "role": null,
+      "text": "this is about efficient procedures for solving problems"
+    },
+    {
+      "start_s": 184.87,
+      "end_s": 187.19,
+      "role": null,
+      "text": "And when I say large inputs, I mean things like"
+    },
+    {
+      "start_s": 195.96,
+      "end_s": 198.65,
+      "role": null,
+      "text": "which has a billion letters in its alphabet."
+    },
+    {
+      "start_s": 206.83,
+      "end_s": 221.2,
+      "role": null,
+      "text": "So these are large inputs. Now our definition of large has really changed with the times. And so really the 21st century definition of, of large is, I guess, a "
+    },
+    {
+      "start_s": 224.98,
+      "end_s": 236.73,
+      "role": null,
+      "text": "back when Eric was your age, it was a million, right? Um, but, uh, what's happening? I really, uh, the world is moving faster, things are getting bigger, we"
+    },
+    {
+      "start_s": 268.39,
+      "end_s": 269.87,
+      "role": null,
+      "text": "So efficiency is a concern,"
+    },
+    {
+      "start_s": 359.66,
+      "end_s": 362.91,
+      "role": null,
+      "text": "hash tables that are called dictionaries in Python,"
+    },
+    {
+      "start_s": 373.12,
+      "end_s": 374.56,
+      "role": null,
+      "text": "And these are all data structures that"
+    },
+    {
+      "start_s": 417.17,
+      "end_s": 422.06,
+      "role": null,
+      "text": "But you will look at classic data structures and classical algorithms"
+    },
+    {
+      "start_s": 437.19,
+      "end_s": 439.53,
+      "role": null,
+      "text": "is that you'll be doing real implementations"
+    },
+    {
+      "start_s": 454.5,
+      "end_s": 456.7,
+      "role": null,
+      "text": "Are going to have both, uh,"
+    },
+    {
+      "start_s": 521.46,
+      "end_s": 522.56,
+      "role": null,
+      "text": "um, each of which,"
+    },
+    {
+      "start_s": 529.95,
+      "end_s": 531.94,
+      "role": null,
+      "text": "is what we call algorithmic thinking,"
+    },
+    {
+      "start_s": 557.06,
+      "end_s": 558.65,
+      "role": null,
+      "text": "A couple of them are going to have bugs in them."
+    }
+  ],
+  "gt_questions": [
+    {
+      "start_s": 172.42,
+      "end_s": 220.68,
+      "label": "T",
+      "text": "So the one sentence summary of this class is that this is about efficient procedures for solving problems on large inputs. And when I say large inputs, I mean things like the US highway system, a map of all of the highways in the United Sta"
+    },
+    {
+      "start_s": 222.4,
+      "end_s": 227.26,
+      "label": "T",
+      "text": "I guess I'm dating myself here. Back when Eric was your age, it was a million. Right?"
+    },
+    {
+      "start_s": 228.65,
+      "end_s": 279.4,
+      "label": "T",
+      "text": "But what's happening really the world is moving faster, things are getting bigger. We have the capability of computing on large inputs, but that doesn't mean that efficiency isn't of paramount concern. The fact of matter is that you can, ma"
+    },
+    {
+      "start_s": 486.51,
+      "end_s": 510.55,
+      "label": "T",
+      "text": "So let me talk a little bit about the modules in this class and the problem sets. And we hope that these problem sets are going to be fun for you. And by fun I don't mean easy. I mean challenging and worthwhile, so at the end of it you feel"
+    },
+    {
+      "start_s": 535.71,
+      "end_s": 600.0,
+      "label": "T",
+      "text": "And we'll kick start that one today. We'll look at a particular problem, as I mentioned, of peak finding. And as part of this, you're going to have a problem set that's going to go out today as well. And you'll find that in this problem set"
+    }
+  ],
+  "question_matches": [
+    {
+      "pred_start": 176.01,
+      "pred_role": null,
+      "pred_text": "this is about efficient procedures for solving problems",
+      "gt_start": 172.42,
+      "gt_label": "T",
+      "gt_text": "So the one sentence summary of this class is that this is about efficient procedures for solving problems on large input",
+      "overlap_s": 5.23
+    },
+    {
+      "pred_start": 224.98,
+      "pred_role": null,
+      "pred_text": "back when Eric was your age, it was a million, right? Um, but, uh, what's happening? I really, uh, the world is moving f",
+      "gt_start": 228.65,
+      "gt_label": "T",
+      "gt_text": "But what's happening really the world is moving faster, things are getting bigger. We have the capability of computing o",
+      "overlap_s": 8.08
+    },
+    {
+      "pred_start": 529.95,
+      "pred_role": null,
+      "pred_text": "is what we call algorithmic thinking,",
+      "gt_start": 535.71,
+      "gt_label": "T",
+      "gt_text": "And we'll kick start that one today. We'll look at a particular problem, as I mentioned, of peak finding. And as part of",
+      "overlap_s": 0.0
+    }
+  ],
+  "metrics_from_result": {
+    "teacher_talk_pct": 68.804,
+    "student_talk_pct": 3.092,
+    "silence_pct": 28.104,
+    "teacher_talk_s": 412.821,
+    "student_talk_s": 18.553,
+    "silence_s": 168.626,
+    "num_distinct_students": 1,
+    "questions_teacher": 17,
+    "questions_student": 1,
+    "longest_uninterrupted_teacher_s": 29.98,
+    "wait_time_avg_s": null,
+    "teacher_questions_unanswered": 17
+  },
+  "speakers": [
+    {
+      "speaker_id": "SPK_00",
+      "role": "student",
+      "total_speech_s": 18.61
+    },
+    {
+      "speaker_id": "SPK_01",
+      "role": "teacher",
+      "total_speech_s": 414.09
+    }
+  ]
+}

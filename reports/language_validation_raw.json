@@ -1,0 +1,1486 @@
+{
+  "fixture": "opensource_2spk_60s.wav",
+  "note": "Never uses language=en. Warm ASR after single load_asr.",
+  "hardware": {
+    "logical_cpus": 16,
+    "threads": 4,
+    "torch_set": true,
+    "torch_version": "2.11.0+cpu",
+    "cuda": false
+  },
+  "configs": [
+    {
+      "asr_mode": "full_file",
+      "language": "zh",
+      "runs": [
+        {
+          "run": 1,
+          "asr_wall_s": 377.8225498000029,
+          "asr_rtf": 6.297042496666715,
+          "num_words": 158,
+          "language_request": "zh",
+          "word_language_counts": {
+            "zh": 158
+          },
+          "full_text_preview": "嗯,我今天拿手机录一段都能都能发给你好了。他现在正在和和那个他们在讨论玉米的事情。嗯,对对,这个也可以,但是要转到我们一个格式。呃,如果你要存那个字幕的那个内容,做就是做文文嵌入,然后变成硬斑点的那个向量向量的话,你是存在JSON里吗?嗯嗯我还有这样的网站嗯好我明白了如果是呃如果是存在JSON里的话那我觉得呃我们可以用JSON自己自己做一个字幕就除了SRT以外我们可以用JSON自己做一个",
+          "script_counts": {
+            "CJK": 164,
+            "LATIN": 19
+          },
+          "timestamp_check": {
+            "ok": true,
+            "issues": [],
+            "n": 158
+          },
+          "words_sample": [
+            {
+              "text": "嗯",
+              "start_s": 0.8,
+              "end_s": 0.96,
+              "language": "zh"
+            },
+            {
+              "text": "我",
+              "start_s": 0.96,
+              "end_s": 1.04,
+              "language": "zh"
+            },
+            {
+              "text": "今",
+              "start_s": 1.04,
+              "end_s": 1.12,
+              "language": "zh"
+            },
+            {
+              "text": "天",
+              "start_s": 1.12,
+              "end_s": 1.2,
+              "language": "zh"
+            },
+            {
+              "text": "拿",
+              "start_s": 1.2,
+              "end_s": 1.28,
+              "language": "zh"
+            },
+            {
+              "text": "手",
+              "start_s": 1.28,
+              "end_s": 1.44,
+              "language": "zh"
+            },
+            {
+              "text": "机",
+              "start_s": 1.44,
+              "end_s": 1.68,
+              "language": "zh"
+            },
+            {
+              "text": "一",
+              "start_s": 1.68,
+              "end_s": 1.76,
+              "language": "zh"
+            },
+            {
+              "text": "段",
+              "start_s": 1.76,
+              "end_s": 1.84,
+              "language": "zh"
+            },
+            {
+              "text": "都",
+              "start_s": 1.84,
+              "end_s": 1.92,
+              "language": "zh"
+            },
+            {
+              "text": "能",
+              "start_s": 1.92,
+              "end_s": 2.08,
+              "language": "zh"
+            },
+            {
+              "text": "都",
+              "start_s": 2.4,
+              "end_s": 2.48,
+              "language": "zh"
+            },
+            {
+              "text": "能",
+              "start_s": 2.48,
+              "end_s": 2.56,
+              "language": "zh"
+            },
+            {
+              "text": "发",
+              "start_s": 2.56,
+              "end_s": 2.72,
+              "language": "zh"
+            },
+            {
+              "text": "给",
+              "start_s": 2.72,
+              "end_s": 2.8,
+              "language": "zh"
+            },
+            {
+              "text": "你",
+              "start_s": 2.8,
+              "end_s": 2.88,
+              "language": "zh"
+            },
+            {
+              "text": "好",
+              "start_s": 2.88,
+              "end_s": 3.04,
+              "language": "zh"
+            },
+            {
+              "text": "了",
+              "start_s": 3.04,
+              "end_s": 3.12,
+              "language": "zh"
+            },
+            {
+              "text": "他",
+              "start_s": 5.36,
+              "end_s": 5.52,
+              "language": "zh"
+            },
+            {
+              "text": "现在",
+              "start_s": 5.52,
+              "end_s": 5.68,
+              "language": "zh"
+            },
+            {
+              "text": "正",
+              "start_s": 5.68,
+              "end_s": 5.84,
+              "language": "zh"
+            },
+            {
+              "text": "在",
+              "start_s": 5.84,
+              "end_s": 5.92,
+              "language": "zh"
+            },
+            {
+              "text": "和",
+              "start_s": 5.92,
+              "end_s": 6.08,
+              "language": "zh"
+            },
+            {
+              "text": "和",
+              "start_s": 6.24,
+              "end_s": 6.4,
+              "language": "zh"
+            },
+            {
+              "text": "那个",
+              "start_s": 6.56,
+              "end_s": 6.72,
+              "language": "zh"
+            }
+          ]
+        },
+        {
+          "run": 2,
+          "asr_wall_s": 335.1958309000038,
+          "asr_rtf": 5.58659718166673,
+          "num_words": 158,
+          "language_request": "zh",
+          "word_language_counts": {
+            "zh": 158
+          },
+          "full_text_preview": "嗯,我今天拿手机录一段都能都能发给你好了。他现在正在和和那个他们在讨论玉米的事情。嗯,对对,这个也可以,但是要转到我们一个格式。呃,如果你要存那个字幕的那个内容,做就是做文文嵌入,然后变成硬斑点的那个向量向量的话,你是存在JSON里吗?嗯嗯我还有这样的网站嗯好我明白了如果是呃如果是存在JSON里的话那我觉得呃我们可以用JSON自己自己做一个字幕就除了SRT以外我们可以用JSON自己做一个",
+          "script_counts": {
+            "CJK": 164,
+            "LATIN": 19
+          },
+          "timestamp_check": {
+            "ok": true,
+            "issues": [],
+            "n": 158
+          },
+          "words_sample": [
+            {
+              "text": "嗯",
+              "start_s": 0.8,
+              "end_s": 0.96,
+              "language": "zh"
+            },
+            {
+              "text": "我",
+              "start_s": 0.96,
+              "end_s": 1.04,
+              "language": "zh"
+            },
+            {
+              "text": "今",
+              "start_s": 1.04,
+              "end_s": 1.12,
+              "language": "zh"
+            },
+            {
+              "text": "天",
+              "start_s": 1.12,
+              "end_s": 1.2,
+              "language": "zh"
+            },
+            {
+              "text": "拿",
+              "start_s": 1.2,
+              "end_s": 1.28,
+              "language": "zh"
+            },
+            {
+              "text": "手",
+              "start_s": 1.28,
+              "end_s": 1.44,
+              "language": "zh"
+            },
+            {
+              "text": "机",
+              "start_s": 1.44,
+              "end_s": 1.68,
+              "language": "zh"
+            },
+            {
+              "text": "一",
+              "start_s": 1.68,
+              "end_s": 1.76,
+              "language": "zh"
+            },
+            {
+              "text": "段",
+              "start_s": 1.76,
+              "end_s": 1.84,
+              "language": "zh"
+            },
+            {
+              "text": "都",
+              "start_s": 1.84,
+              "end_s": 1.92,
+              "language": "zh"
+            },
+            {
+              "text": "能",
+              "start_s": 1.92,
+              "end_s": 2.08,
+              "language": "zh"
+            },
+            {
+              "text": "都",
+              "start_s": 2.4,
+              "end_s": 2.48,
+              "language": "zh"
+            },
+            {
+              "text": "能",
+              "start_s": 2.48,
+              "end_s": 2.56,
+              "language": "zh"
+            },
+            {
+              "text": "发",
+              "start_s": 2.56,
+              "end_s": 2.72,
+              "language": "zh"
+            },
+            {
+              "text": "给",
+              "start_s": 2.72,
+              "end_s": 2.8,
+              "language": "zh"
+            },
+            {
+              "text": "你",
+              "start_s": 2.8,
+              "end_s": 2.88,
+              "language": "zh"
+            },
+            {
+              "text": "好",
+              "start_s": 2.88,
+              "end_s": 3.04,
+              "language": "zh"
+            },
+            {
+              "text": "了",
+              "start_s": 3.04,
+              "end_s": 3.12,
+              "language": "zh"
+            },
+            {
+              "text": "他",
+              "start_s": 5.36,
+              "end_s": 5.52,
+              "language": "zh"
+            },
+            {
+              "text": "现在",
+              "start_s": 5.52,
+              "end_s": 5.68,
+              "language": "zh"
+            },
+            {
+              "text": "正",
+              "start_s": 5.68,
+              "end_s": 5.84,
+              "language": "zh"
+            },
+            {
+              "text": "在",
+              "start_s": 5.84,
+              "end_s": 5.92,
+              "language": "zh"
+            },
+            {
+              "text": "和",
+              "start_s": 5.92,
+              "end_s": 6.08,
+              "language": "zh"
+            },
+            {
+              "text": "和",
+              "start_s": 6.24,
+              "end_s": 6.4,
+              "language": "zh"
+            },
+            {
+              "text": "那个",
+              "start_s": 6.56,
+              "end_s": 6.72,
+              "language": "zh"
+            }
+          ]
+        }
+      ],
+      "asr_wall_mean_s": 356.50919035000334,
+      "asr_rtf_mean": 5.9418198391667225,
+      "num_words_last": 158,
+      "word_language_counts_last": {
+        "zh": 158
+      },
+      "preview_last": "嗯,我今天拿手机录一段都能都能发给你好了。他现在正在和和那个他们在讨论玉米的事情。嗯,对对,这个也可以,但是要转到我们一个格式。呃,如果你要存那个字幕的那个内容,做就是做文文嵌入,然后变成硬斑点的那个向量向量的话,你是存在JSON里吗?嗯嗯我还有这样的网站嗯好我明白了如果是呃如果是存在JSON里的话那我觉得呃我们可以用JSON自己自己做一个字幕就除了SRT以外我们可以用JSON自己做一个",
+      "script_counts_last": {
+        "CJK": 164,
+        "LATIN": 19
+      }
+    },
+    {
+      "asr_mode": "per_segment",
+      "language": "zh",
+      "runs": [
+        {
+          "run": 1,
+          "asr_wall_s": 181.66500929999893,
+          "asr_rtf": 3.0277501549999823,
+          "num_words": 166,
+          "language_request": "zh",
+          "word_language_counts": {
+            "zh": 166
+          },
+          "full_text_preview": "嗯我今天打手机录一段,都能都能发给你好了。What the fuck? 他现在正在和和那个他在讨论玉米的事情。 呃 好 对对这个也可以,但是要转到我们一个格式 呃如果你要存那个字幕的那个 内容做就是做点文本嵌入,然后变成inbunding的那个向量,向量的话,你是存在JSON里吗? 嗯。 嗯。 嗯。 还有这样的网站 嗯。 啊,我明白了,如果是。 呃。 如果是存在JSON里的话,那我觉得嗯我们可以用JSON自己自己做一个字幕,就是除了SRT以外,我们可以用JSON去做一个。",
+          "script_counts": {
+            "CJK": 162,
+            "LATIN": 39
+          },
+          "timestamp_check": {
+            "ok": true,
+            "issues": [],
+            "n": 166
+          },
+          "words_sample": [
+            {
+              "text": "嗯",
+              "start_s": 0.812,
+              "end_s": 0.972,
+              "language": "zh"
+            },
+            {
+              "text": "我",
+              "start_s": 0.972,
+              "end_s": 1.052,
+              "language": "zh"
+            },
+            {
+              "text": "今",
+              "start_s": 1.052,
+              "end_s": 1.132,
+              "language": "zh"
+            },
+            {
+              "text": "天",
+              "start_s": 1.132,
+              "end_s": 1.212,
+              "language": "zh"
+            },
+            {
+              "text": "打",
+              "start_s": 1.212,
+              "end_s": 1.292,
+              "language": "zh"
+            },
+            {
+              "text": "手",
+              "start_s": 1.292,
+              "end_s": 1.452,
+              "language": "zh"
+            },
+            {
+              "text": "机",
+              "start_s": 1.452,
+              "end_s": 1.692,
+              "language": "zh"
+            },
+            {
+              "text": "一",
+              "start_s": 1.692,
+              "end_s": 1.772,
+              "language": "zh"
+            },
+            {
+              "text": "段",
+              "start_s": 1.772,
+              "end_s": 1.852,
+              "language": "zh"
+            },
+            {
+              "text": "都",
+              "start_s": 1.852,
+              "end_s": 1.932,
+              "language": "zh"
+            },
+            {
+              "text": "能",
+              "start_s": 1.932,
+              "end_s": 2.092,
+              "language": "zh"
+            },
+            {
+              "text": "都",
+              "start_s": 2.422,
+              "end_s": 2.492,
+              "language": "zh"
+            },
+            {
+              "text": "能",
+              "start_s": 2.492,
+              "end_s": 2.572,
+              "language": "zh"
+            },
+            {
+              "text": "发",
+              "start_s": 2.572,
+              "end_s": 2.732,
+              "language": "zh"
+            },
+            {
+              "text": "给",
+              "start_s": 2.732,
+              "end_s": 2.812,
+              "language": "zh"
+            },
+            {
+              "text": "你",
+              "start_s": 2.812,
+              "end_s": 2.892,
+              "language": "zh"
+            },
+            {
+              "text": "好",
+              "start_s": 2.892,
+              "end_s": 3.052,
+              "language": "zh"
+            },
+            {
+              "text": "了",
+              "start_s": 3.052,
+              "end_s": 3.132,
+              "language": "zh"
+            },
+            {
+              "text": "W",
+              "start_s": 3.212,
+              "end_s": 3.372,
+              "language": "zh"
+            },
+            {
+              "text": "h",
+              "start_s": 3.372,
+              "end_s": 3.452,
+              "language": "zh"
+            },
+            {
+              "text": "at",
+              "start_s": 3.452,
+              "end_s": 3.612,
+              "language": "zh"
+            },
+            {
+              "text": "the",
+              "start_s": 3.612,
+              "end_s": 3.932,
+              "language": "zh"
+            },
+            {
+              "text": "fuck",
+              "start_s": 3.932,
+              "end_s": 4.012,
+              "language": "zh"
+            },
+            {
+              "text": "他",
+              "start_s": 5.42,
+              "end_s": 5.5,
+              "language": "zh"
+            },
+            {
+              "text": "现在",
+              "start_s": 5.5,
+              "end_s": 5.74,
+              "language": "zh"
+            }
+          ]
+        },
+        {
+          "run": 2,
+          "asr_wall_s": 111.89045310000074,
+          "asr_rtf": 1.8648408850000124,
+          "num_words": 166,
+          "language_request": "zh",
+          "word_language_counts": {
+            "zh": 166
+          },
+          "full_text_preview": "嗯我今天打手机录一段,都能都能发给你好了。What the fuck? 他现在正在和和那个他在讨论玉米的事情。 呃 好 对对这个也可以,但是要转到我们一个格式 呃如果你要存那个字幕的那个 内容做就是做点文本嵌入,然后变成inbunding的那个向量,向量的话,你是存在JSON里吗? 嗯。 嗯。 嗯。 还有这样的网站 嗯。 啊,我明白了,如果是。 呃。 如果是存在JSON里的话,那我觉得嗯我们可以用JSON自己自己做一个字幕,就是除了SRT以外,我们可以用JSON去做一个。",
+          "script_counts": {
+            "CJK": 162,
+            "LATIN": 39
+          },
+          "timestamp_check": {
+            "ok": true,
+            "issues": [],
+            "n": 166
+          },
+          "words_sample": [
+            {
+              "text": "嗯",
+              "start_s": 0.812,
+              "end_s": 0.972,
+              "language": "zh"
+            },
+            {
+              "text": "我",
+              "start_s": 0.972,
+              "end_s": 1.052,
+              "language": "zh"
+            },
+            {
+              "text": "今",
+              "start_s": 1.052,
+              "end_s": 1.132,
+              "language": "zh"
+            },
+            {
+              "text": "天",
+              "start_s": 1.132,
+              "end_s": 1.212,
+              "language": "zh"
+            },
+            {
+              "text": "打",
+              "start_s": 1.212,
+              "end_s": 1.292,
+              "language": "zh"
+            },
+            {
+              "text": "手",
+              "start_s": 1.292,
+              "end_s": 1.452,
+              "language": "zh"
+            },
+            {
+              "text": "机",
+              "start_s": 1.452,
+              "end_s": 1.692,
+              "language": "zh"
+            },
+            {
+              "text": "一",
+              "start_s": 1.692,
+              "end_s": 1.772,
+              "language": "zh"
+            },
+            {
+              "text": "段",
+              "start_s": 1.772,
+              "end_s": 1.852,
+              "language": "zh"
+            },
+            {
+              "text": "都",
+              "start_s": 1.852,
+              "end_s": 1.932,
+              "language": "zh"
+            },
+            {
+              "text": "能",
+              "start_s": 1.932,
+              "end_s": 2.092,
+              "language": "zh"
+            },
+            {
+              "text": "都",
+              "start_s": 2.422,
+              "end_s": 2.492,
+              "language": "zh"
+            },
+            {
+              "text": "能",
+              "start_s": 2.492,
+              "end_s": 2.572,
+              "language": "zh"
+            },
+            {
+              "text": "发",
+              "start_s": 2.572,
+              "end_s": 2.732,
+              "language": "zh"
+            },
+            {
+              "text": "给",
+              "start_s": 2.732,
+              "end_s": 2.812,
+              "language": "zh"
+            },
+            {
+              "text": "你",
+              "start_s": 2.812,
+              "end_s": 2.892,
+              "language": "zh"
+            },
+            {
+              "text": "好",
+              "start_s": 2.892,
+              "end_s": 3.052,
+              "language": "zh"
+            },
+            {
+              "text": "了",
+              "start_s": 3.052,
+              "end_s": 3.132,
+              "language": "zh"
+            },
+            {
+              "text": "W",
+              "start_s": 3.212,
+              "end_s": 3.372,
+              "language": "zh"
+            },
+            {
+              "text": "h",
+              "start_s": 3.372,
+              "end_s": 3.452,
+              "language": "zh"
+            },
+            {
+              "text": "at",
+              "start_s": 3.452,
+              "end_s": 3.612,
+              "language": "zh"
+            },
+            {
+              "text": "the",
+              "start_s": 3.612,
+              "end_s": 3.932,
+              "language": "zh"
+            },
+            {
+              "text": "fuck",
+              "start_s": 3.932,
+              "end_s": 4.012,
+              "language": "zh"
+            },
+            {
+              "text": "他",
+              "start_s": 5.42,
+              "end_s": 5.5,
+              "language": "zh"
+            },
+            {
+              "text": "现在",
+              "start_s": 5.5,
+              "end_s": 5.74,
+              "language": "zh"
+            }
+          ]
+        }
+      ],
+      "asr_wall_mean_s": 146.77773119999983,
+      "asr_rtf_mean": 2.4462955199999974,
+      "num_words_last": 166,
+      "word_language_counts_last": {
+        "zh": 166
+      },
+      "preview_last": "嗯我今天打手机录一段,都能都能发给你好了。What the fuck? 他现在正在和和那个他在讨论玉米的事情。 呃 好 对对这个也可以,但是要转到我们一个格式 呃如果你要存那个字幕的那个 内容做就是做点文本嵌入,然后变成inbunding的那个向量,向量的话,你是存在JSON里吗? 嗯。 嗯。 嗯。 还有这样的网站 嗯。 啊,我明白了,如果是。 呃。 如果是存在JSON里的话,那我觉得嗯我们可以用JSON自己自己做一个字幕,就是除了SRT以外,我们可以用JSON去做一个。",
+      "script_counts_last": {
+        "CJK": 162,
+        "LATIN": 39
+      }
+    },
+    {
+      "asr_mode": "full_file",
+      "language": "auto",
+      "runs": [
+        {
+          "run": 1,
+          "asr_wall_s": 327.982588400002,
+          "asr_rtf": 5.466376473333367,
+          "num_words": 158,
+          "language_request": null,
+          "word_language_counts": {
+            "zh": 139,
+            "en": 19
+          },
+          "full_text_tag": "zh",
+          "full_text_preview": "嗯,我今天拿手机录一段都能都能发给你好了。他现在正在和和那个他们在讨论玉米的事情。嗯,对对,这个也可以,但是要转到我们一个格式。呃,如果你要存那个字幕的那个内容,做就是做文文嵌入,然后变成硬斑点的那个向量向量的话,你是存在JSON里吗?嗯嗯我还有这样的网站嗯好我明白了如果是呃如果是存在JSON里的话那我觉得呃我们可以用JSON自己自己做一个字幕就除了SRT以外我们可以用JSON自己做一个",
+          "script_counts": {
+            "CJK": 164,
+            "LATIN": 19
+          },
+          "timestamp_check": {
+            "ok": true,
+            "n": 158,
+            "issues": []
+          },
+          "words_sample": [
+            {
+              "text": "嗯",
+              "start_s": 0.8,
+              "end_s": 0.96,
+              "language": "zh"
+            },
+            {
+              "text": "我",
+              "start_s": 0.96,
+              "end_s": 1.04,
+              "language": "zh"
+            },
+            {
+              "text": "今",
+              "start_s": 1.04,
+              "end_s": 1.12,
+              "language": "zh"
+            },
+            {
+              "text": "天",
+              "start_s": 1.12,
+              "end_s": 1.2,
+              "language": "zh"
+            },
+            {
+              "text": "拿",
+              "start_s": 1.2,
+              "end_s": 1.28,
+              "language": "zh"
+            },
+            {
+              "text": "手",
+              "start_s": 1.28,
+              "end_s": 1.44,
+              "language": "zh"
+            },
+            {
+              "text": "机",
+              "start_s": 1.44,
+              "end_s": 1.68,
+              "language": "zh"
+            },
+            {
+              "text": "一",
+              "start_s": 1.68,
+              "end_s": 1.76,
+              "language": "zh"
+            },
+            {
+              "text": "段",
+              "start_s": 1.76,
+              "end_s": 1.84,
+              "language": "zh"
+            },
+            {
+              "text": "都",
+              "start_s": 1.84,
+              "end_s": 1.92,
+              "language": "zh"
+            },
+            {
+              "text": "能",
+              "start_s": 1.92,
+              "end_s": 2.08,
+              "language": "zh"
+            },
+            {
+              "text": "都",
+              "start_s": 2.4,
+              "end_s": 2.48,
+              "language": "zh"
+            },
+            {
+              "text": "能",
+              "start_s": 2.48,
+              "end_s": 2.56,
+              "language": "zh"
+            },
+            {
+              "text": "发",
+              "start_s": 2.56,
+              "end_s": 2.72,
+              "language": "zh"
+            },
+            {
+              "text": "给",
+              "start_s": 2.72,
+              "end_s": 2.8,
+              "language": "zh"
+            },
+            {
+              "text": "你",
+              "start_s": 2.8,
+              "end_s": 2.88,
+              "language": "zh"
+            },
+            {
+              "text": "好",
+              "start_s": 2.88,
+              "end_s": 3.04,
+              "language": "zh"
+            },
+            {
+              "text": "了",
+              "start_s": 3.04,
+              "end_s": 3.12,
+              "language": "zh"
+            },
+            {
+              "text": "他",
+              "start_s": 5.36,
+              "end_s": 5.52,
+              "language": "zh"
+            },
+            {
+              "text": "现在",
+              "start_s": 5.52,
+              "end_s": 5.68,
+              "language": "zh"
+            },
+            {
+              "text": "正",
+              "start_s": 5.68,
+              "end_s": 5.84,
+              "language": "zh"
+            },
+            {
+              "text": "在",
+              "start_s": 5.84,
+              "end_s": 5.92,
+              "language": "zh"
+            },
+            {
+              "text": "和",
+              "start_s": 5.92,
+              "end_s": 6.08,
+              "language": "zh"
+            },
+            {
+              "text": "和",
+              "start_s": 6.24,
+              "end_s": 6.4,
+              "language": "zh"
+            },
+            {
+              "text": "那个",
+              "start_s": 6.56,
+              "end_s": 6.72,
+              "language": "zh"
+            }
+          ]
+        },
+        {
+          "run": 2,
+          "asr_wall_s": 262.672430300001,
+          "asr_rtf": 4.3778738383333495,
+          "num_words": 158,
+          "language_request": null,
+          "word_language_counts": {
+            "zh": 139,
+            "en": 19
+          },
+          "full_text_tag": "zh",
+          "full_text_preview": "嗯,我今天拿手机录一段都能都能发给你好了。他现在正在和和那个他们在讨论玉米的事情。嗯,对对,这个也可以,但是要转到我们一个格式。呃,如果你要存那个字幕的那个内容,做就是做文文嵌入,然后变成硬斑点的那个向量向量的话,你是存在JSON里吗?嗯嗯我还有这样的网站嗯好我明白了如果是呃如果是存在JSON里的话那我觉得呃我们可以用JSON自己自己做一个字幕就除了SRT以外我们可以用JSON自己做一个",
+          "script_counts": {
+            "CJK": 164,
+            "LATIN": 19
+          },
+          "timestamp_check": {
+            "ok": true,
+            "n": 158,
+            "issues": []
+          },
+          "words_sample": [
+            {
+              "text": "嗯",
+              "start_s": 0.8,
+              "end_s": 0.96,
+              "language": "zh"
+            },
+            {
+              "text": "我",
+              "start_s": 0.96,
+              "end_s": 1.04,
+              "language": "zh"
+            },
+            {
+              "text": "今",
+              "start_s": 1.04,
+              "end_s": 1.12,
+              "language": "zh"
+            },
+            {
+              "text": "天",
+              "start_s": 1.12,
+              "end_s": 1.2,
+              "language": "zh"
+            },
+            {
+              "text": "拿",
+              "start_s": 1.2,
+              "end_s": 1.28,
+              "language": "zh"
+            },
+            {
+              "text": "手",
+              "start_s": 1.28,
+              "end_s": 1.44,
+              "language": "zh"
+            },
+            {
+              "text": "机",
+              "start_s": 1.44,
+              "end_s": 1.68,
+              "language": "zh"
+            },
+            {
+              "text": "一",
+              "start_s": 1.68,
+              "end_s": 1.76,
+              "language": "zh"
+            },
+            {
+              "text": "段",
+              "start_s": 1.76,
+              "end_s": 1.84,
+              "language": "zh"
+            },
+            {
+              "text": "都",
+              "start_s": 1.84,
+              "end_s": 1.92,
+              "language": "zh"
+            },
+            {
+              "text": "能",
+              "start_s": 1.92,
+              "end_s": 2.08,
+              "language": "zh"
+            },
+            {
+              "text": "都",
+              "start_s": 2.4,
+              "end_s": 2.48,
+              "language": "zh"
+            },
+            {
+              "text": "能",
+              "start_s": 2.48,
+              "end_s": 2.56,
+              "language": "zh"
+            },
+            {
+              "text": "发",
+              "start_s": 2.56,
+              "end_s": 2.72,
+              "language": "zh"
+            },
+            {
+              "text": "给",
+              "start_s": 2.72,
+              "end_s": 2.8,
+              "language": "zh"
+            },
+            {
+              "text": "你",
+              "start_s": 2.8,
+              "end_s": 2.88,
+              "language": "zh"
+            },
+            {
+              "text": "好",
+              "start_s": 2.88,
+              "end_s": 3.04,
+              "language": "zh"
+            },
+            {
+              "text": "了",
+              "start_s": 3.04,
+              "end_s": 3.12,
+              "language": "zh"
+            },
+            {
+              "text": "他",
+              "start_s": 5.36,
+              "end_s": 5.52,
+              "language": "zh"
+            },
+            {
+              "text": "现在",
+              "start_s": 5.52,
+              "end_s": 5.68,
+              "language": "zh"
+            },
+            {
+              "text": "正",
+              "start_s": 5.68,
+              "end_s": 5.84,
+              "language": "zh"
+            },
+            {
+              "text": "在",
+              "start_s": 5.84,
+              "end_s": 5.92,
+              "language": "zh"
+            },
+            {
+              "text": "和",
+              "start_s": 5.92,
+              "end_s": 6.08,
+              "language": "zh"
+            },
+            {
+              "text": "和",
+              "start_s": 6.24,
+              "end_s": 6.4,
+              "language": "zh"
+            },
+            {
+              "text": "那个",
+              "start_s": 6.56,
+              "end_s": 6.72,
+              "language": "zh"
+            }
+          ]
+        }
+      ],
+      "asr_wall_mean_s": 295.3275093500015,
+      "asr_rtf_mean": 4.922125155833358,
+      "num_words_last": 158,
+      "word_language_counts_last": {
+        "zh": 139,
+        "en": 19
+      },
+      "preview_last": "嗯,我今天拿手机录一段都能都能发给你好了。他现在正在和和那个他们在讨论玉米的事情。嗯,对对,这个也可以,但是要转到我们一个格式。呃,如果你要存那个字幕的那个内容,做就是做文文嵌入,然后变成硬斑点的那个向量向量的话,你是存在JSON里吗?嗯嗯我还有这样的网站嗯好我明白了如果是呃如果是存在JSON里的话那我觉得呃我们可以用JSON自己自己做一个字幕就除了SRT以外我们可以用JSON自己做一个",
+      "script_counts_last": {
+        "CJK": 164,
+        "LATIN": 19
+      },
+      "retag": true
+    },
+    {
+      "asr_mode": "per_segment",
+      "language": "auto",
+      "runs": [
+        {
+          "run": 1,
+          "asr_wall_s": 105.00028700000257,
+          "asr_rtf": 1.7500047833333763,
+          "num_words": 169,
+          "language_request": null,
+          "word_language_counts": {
+            "zh": 131,
+            "en": 32,
+            "ja": 6
+          },
+          "full_text_tag": "en",
+          "full_text_preview": "嗯我今天打手机录一段,都能都能发给你好了。What the fuck? 他现在正在和和那个他在讨论玉米的事情。 Uh... Fuck. 对对,这个也可以,但是要转到我们一个格式。 呃,如果你要存那个字幕的那个。 内容做就是做点文本嵌入,然后变成inbunding的那个向量,向量的话,你是存在JSON里吗? うん。 うん。 Oh. 还有这样的网站 うん。 啊,我明白了,如果是。 Uh... 如果是存在JSON里的话,那我觉得,嗯,我们可以用JSON自己自己做一个字幕,就是除了SRT以外,我们可以用JSON去做一个。",
+          "script_counts": {
+            "CJK": 155,
+            "LATIN": 49,
+            "HIRAGANA": 6
+          },
+          "timestamp_check": {
+            "ok": true,
+            "n": 169,
+            "issues": []
+          },
+          "words_sample": [
+            {
+              "text": "嗯",
+              "start_s": 0.812,
+              "end_s": 0.972,
+              "language": "zh"
+            },
+            {
+              "text": "我",
+              "start_s": 0.972,
+              "end_s": 1.052,
+              "language": "zh"
+            },
+            {
+              "text": "今",
+              "start_s": 1.052,
+              "end_s": 1.132,
+              "language": "zh"
+            },
+            {
+              "text": "天",
+              "start_s": 1.132,
+              "end_s": 1.212,
+              "language": "zh"
+            },
+            {
+              "text": "打",
+              "start_s": 1.212,
+              "end_s": 1.292,
+              "language": "zh"
+            },
+            {
+              "text": "手",
+              "start_s": 1.292,
+              "end_s": 1.452,
+              "language": "zh"
+            },
+            {
+              "text": "机",
+              "start_s": 1.452,
+              "end_s": 1.692,
+              "language": "zh"
+            },
+            {
+              "text": "一",
+              "start_s": 1.692,
+              "end_s": 1.772,
+              "language": "zh"
+            },
+            {
+              "text": "段",
+              "start_s": 1.772,
+              "end_s": 1.852,
+              "language": "zh"
+            },
+            {
+              "text": "都",
+              "start_s": 1.852,
+              "end_s": 1.932,
+              "language": "zh"
+            },
+            {
+              "text": "能",
+              "start_s": 1.932,
+              "end_s": 2.092,
+              "language": "zh"
+            },
+            {
+              "text": "都",
+              "start_s": 2.422,
+              "end_s": 2.492,
+              "language": "zh"
+            },
+            {
+              "text": "能",
+              "start_s": 2.492,
+              "end_s": 2.572,
+              "language": "zh"
+            },
+            {
+              "text": "发",
+              "start_s": 2.572,
+              "end_s": 2.732,
+              "language": "zh"
+            },
+            {
+              "text": "给",
+              "start_s": 2.732,
+              "end_s": 2.812,
+              "language": "zh"
+            },
+            {
+              "text": "你",
+              "start_s": 2.812,
+              "end_s": 2.892,
+              "language": "zh"
+            },
+            {
+              "text": "好",
+              "start_s": 2.892,
+              "end_s": 3.052,
+              "language": "zh"
+            },
+            {
+              "text": "了",
+              "start_s": 3.052,
+              "end_s": 3.132,
+              "language": "zh"
+            },
+            {
+              "text": "W",
+              "start_s": 3.212,
+              "end_s": 3.372,
+              "language": "en"
+            },
+            {
+              "text": "h",
+              "start_s": 3.372,
+              "end_s": 3.452,
+              "language": "en"
+            },
+            {
+              "text": "at",
+              "start_s": 3.452,
+              "end_s": 3.612,
+              "language": "en"
+            },
+            {
+              "text": "the",
+              "start_s": 3.612,
+              "end_s": 3.932,
+              "language": "en"
+            },
+            {
+              "text": "fuck",
+              "start_s": 3.932,
+              "end_s": 4.012,
+              "language": "en"
+            },
+            {
+              "text": "他",
+              "start_s": 5.42,
+              "end_s": 5.5,
+              "language": "zh"
+            },
+            {
+              "text": "现在",
+              "start_s": 5.5,
+              "end_s": 5.74,
+              "language": "zh"
+            }
+          ]
+        },
+        {
+          "run": 2,
+          "asr_wall_s": 103.40375620000123,
+          "asr_rtf": 1.7233959366666871,
+          "num_words": 169,
+          "language_request": null,
+          "word_language_counts": {
+            "zh": 131,
+            "en": 32,
+            "ja": 6
+          },
+          "full_text_tag": "en",
+          "full_text_preview": "嗯我今天打手机录一段,都能都能发给你好了。What the fuck? 他现在正在和和那个他在讨论玉米的事情。 Uh... Fuck. 对对,这个也可以,但是要转到我们一个格式。 呃,如果你要存那个字幕的那个。 内容做就是做点文本嵌入,然后变成inbunding的那个向量,向量的话,你是存在JSON里吗? うん。 うん。 Oh. 还有这样的网站 うん。 啊,我明白了,如果是。 Uh... 如果是存在JSON里的话,那我觉得,嗯,我们可以用JSON自己自己做一个字幕,就是除了SRT以外,我们可以用JSON去做一个。",
+          "script_counts": {
+            "CJK": 155,
+            "LATIN": 49,
+            "HIRAGANA": 6
+          },
+          "timestamp_check": {
+            "ok": true,
+            "n": 169,
+            "issues": []
+          },
+          "words_sample": [
+            {
+              "text": "嗯",
+              "start_s": 0.812,
+              "end_s": 0.972,
+              "language": "zh"
+            },
+            {
+              "text": "我",
+              "start_s": 0.972,
+              "end_s": 1.052,
+              "language": "zh"
+            },
+            {
+              "text": "今",
+              "start_s": 1.052,
+              "end_s": 1.132,
+              "language": "zh"
+            },
+            {
+              "text": "天",
+              "start_s": 1.132,
+              "end_s": 1.212,
+              "language": "zh"
+            },
+            {
+              "text": "打",
+              "start_s": 1.212,
+              "end_s": 1.292,
+              "language": "zh"
+            },
+            {
+              "text": "手",
+              "start_s": 1.292,
+              "end_s": 1.452,
+              "language": "zh"
+            },
+            {
+              "text": "机",
+              "start_s": 1.452,
+              "end_s": 1.692,
+              "language": "zh"
+            },
+            {
+              "text": "一",
+              "start_s": 1.692,
+              "end_s": 1.772,
+              "language": "zh"
+            },
+            {
+              "text": "段",
+              "start_s": 1.772,
+              "end_s": 1.852,
+              "language": "zh"
+            },
+            {
+              "text": "都",
+              "start_s": 1.852,
+              "end_s": 1.932,
+              "language": "zh"
+            },
+            {
+              "text": "能",
+              "start_s": 1.932,
+              "end_s": 2.092,
+              "language": "zh"
+            },
+            {
+              "text": "都",
+              "start_s": 2.422,
+              "end_s": 2.492,
+              "language": "zh"
+            },
+            {
+              "text": "能",
+              "start_s": 2.492,
+              "end_s": 2.572,
+              "language": "zh"
+            },
+            {
+              "text": "发",
+              "start_s": 2.572,
+              "end_s": 2.732,
+              "language": "zh"
+            },
+            {
+              "text": "给",
+              "start_s": 2.732,
+              "end_s": 2.812,
+              "language": "zh"
+            },
+            {
+              "text": "你",
+              "start_s": 2.812,
+              "end_s": 2.892,
+              "language": "zh"
+            },
+            {
+              "text": "好",
+              "start_s": 2.892,
+              "end_s": 3.052,
+              "language": "zh"
+            },
+            {
+              "text": "了",
+              "start_s": 3.052,
+              "end_s": 3.132,
+              "language": "zh"
+            },
+            {
+              "text": "W",
+              "start_s": 3.212,
+              "end_s": 3.372,
+              "language": "en"
+            },
+            {
+              "text": "h",
+              "start_s": 3.372,
+              "end_s": 3.452,
+              "language": "en"
+            },
+            {
+              "text": "at",
+              "start_s": 3.452,
+              "end_s": 3.612,
+              "language": "en"
+            },
+            {
+              "text": "the",
+              "start_s": 3.612,
+              "end_s": 3.932,
+              "language": "en"
+            },
+            {
+              "text": "fuck",
+              "start_s": 3.932,
+              "end_s": 4.012,
+              "language": "en"
+            },
+            {
+              "text": "他",
+              "start_s": 5.42,
+              "end_s": 5.5,
+              "language": "zh"
+            },
+            {
+              "text": "现在",
+              "start_s": 5.5,
+              "end_s": 5.74,
+              "language": "zh"
+            }
+          ]
+        }
+      ],
+      "asr_wall_mean_s": 104.2020216000019,
+      "asr_rtf_mean": 1.7367003600000317,
+      "num_words_last": 169,
+      "word_language_counts_last": {
+        "zh": 131,
+        "en": 32,
+        "ja": 6
+      },
+      "preview_last": "嗯我今天打手机录一段,都能都能发给你好了。What the fuck? 他现在正在和和那个他在讨论玉米的事情。 Uh... Fuck. 对对,这个也可以,但是要转到我们一个格式。 呃,如果你要存那个字幕的那个。 内容做就是做点文本嵌入,然后变成inbunding的那个向量,向量的话,你是存在JSON里吗? うん。 うん。 Oh. 还有这样的网站 うん。 啊,我明白了,如果是。 Uh... 如果是存在JSON里的话,那我觉得,嗯,我们可以用JSON自己自己做一个字幕,就是除了SRT以外,我们可以用JSON去做一个。",
+      "script_counts_last": {
+        "CJK": 155,
+        "LATIN": 49,
+        "HIRAGANA": 6
+      },
+      "retag": true
+    }
+  ],
+  "model_load_s": 59.54244579999795,
+  "duration_s": 60.0,
+  "num_vad_segments": 15,
+  "speech_s": 32.901999999999994,
+  "retag_note": "auto configs re-run after language_mismatch tagging fix; zh configs from first pass (declared zh tagging unchanged).",
+  "tagging_spotchecks": {
+    "zh_text_declared_en": "language_mismatch",
+    "zh_text_declared_zh": "zh",
+    "zh_text_auto": "zh",
+    "LANGUAGE_MISMATCH_const": "language_mismatch"
+  }
+}

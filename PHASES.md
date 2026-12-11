@@ -2,7 +2,7 @@
 
 **Source of truth for design:** `DESIGN.md`  
 **Rule:** Finish (or explicitly waive) a phase exit checklist before starting the next.  
-**Status:** **P7 complete** (hand-in polish). Fill RTF on real 40‑min WAVs + three labelled recordings before mentor submit.
+**Status:** **P7 measured complete**; **P8 in progress** (audit/profile/code landed; RTF&lt;1 not yet met — ASR-bound). See `reports/phase8_final_report.md`.
 
 ---
 

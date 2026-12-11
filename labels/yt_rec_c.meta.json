@@ -1,0 +1,9 @@
+{
+  "recording_id": "yt_rec_c",
+  "labelled_range": {
+    "start_s": 0.0,
+    "end_s": 600.0
+  },
+  "annotator": "OCW-SRT",
+  "notes": "MIT 6.868J Q&A 1 clip 0-600s CC BY-NC-SA. Turns from OCW speaker transcript + timed captions (not model predictions). Approximate speaker boundaries."
+}

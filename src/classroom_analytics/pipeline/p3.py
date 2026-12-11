@@ -134,9 +134,11 @@ def _write_artifacts(art: P3Artifacts) -> None:
         "scores_t1": d.scores_t1,
         "scores_t2": d.scores_t2,
         "evidence": d.evidence,
+        "confidence": getattr(d, "confidence", 1.0),
         "note": (
             "Teacher chosen by evidence-based T1/T2 rules — not untested "
-            "'biggest cluster' alone. Ablation A2 compares T1 vs T2 vs T1+T2."
+            "'biggest cluster' alone. Ablation A2 compares T1 vs T2 vs T1+T2. "
+            "Tiny residual clusters may be role=unassigned (Phase 10)."
         ),
     }
     art.roles_path.write_text(json.dumps(roles_doc, indent=2), encoding="utf-8")

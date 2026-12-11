@@ -1,0 +1,65 @@
+{
+  "fixture": "opensource_2spk_30s.wav",
+  "exit_code": 0,
+  "cuda_available": false,
+  "device": "cpu",
+  "wall_clock_s": 102.21597130000009,
+  "audio_duration_s": 30.0,
+  "full_pipeline_rtf": 3.4071990433333363,
+  "p1_realtime_factor": 2.9549425066667028,
+  "p1_timings_s": {
+    "load_s": 0.0021637000027112663,
+    "vad_s": 0.7061713000002783,
+    "asr_s": 87.93993580000097,
+    "total_s": 88.64827520000108
+  },
+  "p2_timings_s": {
+    "windows_s": 0.0008199000003514811,
+    "embed_s": 10.073910799997975,
+    "cluster_s": 0.0336992000011378,
+    "timeline_s": 0.0004411999980220571,
+    "total_s": 10.108871099997486
+  },
+  "result_meta_pipeline_rtf": 3.2939897166666925,
+  "result_meta_realtime_factor_p1": 2.9549425066667028,
+  "peak_rss_parent_mb": 0.0,
+  "consistency": {
+    "speakers_in_json": 2,
+    "questions_json": 2,
+    "words_json": 82,
+    "unknown_words": 1,
+    "unknown_roles_preserved": 1,
+    "timestamps_within_duration": true,
+    "md_mentions_teacher": true,
+    "metrics_keys": [
+      "longest_uninterrupted_teacher_s",
+      "num_distinct_students",
+      "questions_student",
+      "questions_teacher",
+      "silence_pct",
+      "silence_s",
+      "student_talk_pct",
+      "student_talk_s",
+      "teacher_questions_unanswered",
+      "teacher_talk_pct",
+      "teacher_talk_s",
+      "wait_time_avg_s"
+    ]
+  },
+  "stderr_tail": "                                                \u2502\n\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518\nP5 one-page report (Markdown + HTML)\n                                  P5 artifacts                                  \n\u250c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510\n\u2502 Item        \u2502 Value                                                          \u2502\n\u251c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524\n\u2502 report.md   \u2502 D:\\aiready9-11\\outputs\\_phase5_reliability\\phase5_2spk_30s\\re\u2026 \u2502\n\u2502 report.html \u2502 D:\\aiready9-11\\outputs\\_phase5_reliability\\phase5_2spk_30s\\re\u2026 \u2502\n\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518\nNext: classroom-analytics eval <result.json> --labels-dir labels\n",
+  "stdout_tail": "",
+  "tests_passed": 84,
+  "privacy_check": "OK: no audio tracked by git",
+  "hardware": {
+    "cpu": "i5-12500H",
+    "ram_gb": 15.69,
+    "torch": "2.11.0+cpu",
+    "cuda": false
+  },
+  "code_fixes": [
+    "teacher.empty_timeline no crash",
+    "p4 UNKNOWN role preserved",
+    "questions exclude language_mismatch",
+    "meta.pipeline_realtime_factor added"
+  ]
+}

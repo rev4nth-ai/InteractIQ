@@ -810,6 +810,7 @@ When a change lands: update this section with date, update affected stage I/O, a
 | 2026-04-09 | **P5 implemented:** One-page `report.md` + `report.html` (timeline, metrics, example questions). |
 | 2026-04-09 | **P6 implemented:** Eval CLI (DER, ΔK, talk-time error, question F1, RTF), results tables, `FAILURES.md`. |
 | 2026-04-09 | **P7 polish:** CPU thread caps, README machine/privacy/setup, `HANDIN.md`, privacy check script, ablation template. |
+| 2026-12-10 | **P8 started:** repo audit, OSS research, profiler, Silero cache, hybrid auto-K, question sentence rules. Phase 7 metrics preserved. RTF&lt;1 not met (ASR-bound). See `reports/phase8_final_report.md`. |
 
 ---
 
