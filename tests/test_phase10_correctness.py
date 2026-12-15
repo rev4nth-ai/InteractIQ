@@ -234,19 +234,19 @@ def test_word_timestamp_offset_preserves_relative_gaps() -> None:
 
 
 def test_ecapa_batch_order_preserved_without_model(monkeypatch) -> None:
-    """Ordering contract: outputs[i] corresponds to waveforms[i] after length sort."""
+    """Ordering contract: outputs[i] corresponds to waveforms[i] (length-bucketed batches)."""
     from classroom_analytics.pipeline import embeddings as emb
 
     class FakeClf:
         def encode_batch(self, batch, wav_lens=None):
-            # Return deterministic emb from length so order bugs show up.
             import torch
 
             out = []
             for i in range(batch.shape[0]):
                 v = torch.zeros(1, 192)
-                v[0, 0] = float(batch.shape[1])  # same for all in batch after pad
-                v[0, 1] = float(wav_lens[i])  # relative length encodes identity
+                # Two nonzero dims so L2-norm keeps relative identity.
+                v[0, 0] = float(batch[i].mean().item())
+                v[0, 1] = 1.0  # fixed — L2 preserves ratio out[0]/out[1] == mean
                 out.append(v)
             return torch.stack(out, dim=0)
 
@@ -257,7 +257,7 @@ def test_ecapa_batch_order_preserved_without_model(monkeypatch) -> None:
     w1 = np.ones(16000, dtype=np.float32) * 0.2
     w2 = np.ones(12000, dtype=np.float32) * 0.3
     out = emb.embed_waveforms([w0, w1, w2], batch_size=3, min_samples=1000)
-    # Relative lengths in batch sorted desc: w1(1.0), w2(0.75), w0(0.5)
-    # After scatter back, index 0 should reflect shortest relative len 0.5
     assert out.shape == (3, 192)
-    assert out[0, 1] < out[2, 1] < out[1, 1]
+    r = out[:, 0] / np.maximum(out[:, 1], 1e-12)
+    # Means 0.1, 0.2, 0.3 must map back to indices 0,1,2
+    assert r[0] < r[1] < r[2]

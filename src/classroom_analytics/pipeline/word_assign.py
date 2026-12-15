@@ -79,7 +79,7 @@ def assign_words(
     segments: list[SpeakerSegment],
     role_map: dict[str, str],
     *,
-    silence_eps_s: float = 0.55,
+    silence_eps_s: float = 0.85,
     teacher_id: str | None = None,
 ) -> list[AssignedWord]:
     """
@@ -88,8 +88,8 @@ def assign_words(
     - Non-boundary: midpoint speaker.
     - Boundary / straddling: majority overlap duration; ties → midpoint,
       then teacher preference, then lexical speaker_id order.
-    - Silence gaps: nearest segment within eps (Phase 10: wider default so
-      brief VAD gaps do not mark teacher words as UNKNOWN/silence), else UNKNOWN.
+    - Silence gaps: nearest segment within eps (widened for short classroom
+      answers that sit in brief VAD holes), else UNKNOWN.
     """
     ordered = sorted(segments, key=lambda s: s.start_s)
     out: list[AssignedWord] = []

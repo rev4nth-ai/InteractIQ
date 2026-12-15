@@ -114,6 +114,18 @@ def render_markdown(result: dict[str, Any]) -> str:
         f"- Duration: {_fmt_s(meta.get('duration_s'))}",
         f"- Device: `{meta.get('device', 'cpu')}` · tool v{meta.get('tool_version', '')}",
         f"- Teacher rule: `{(meta.get('methods') or {}).get('teacher_rule', '')}`",
+    ]
+    methods = meta.get("methods") or {}
+    if methods.get("teacher_confidence") is not None:
+        conf = methods.get("teacher_confidence")
+        lines.append(f"- Teacher assignment confidence: `{conf}`")
+        if methods.get("teacher_uncertain"):
+            lines.append(
+                "- **Uncertainty:** teacher/student assignment confidence is low; "
+                "treat talk-time splits and student count as provisional."
+            )
+    lines.extend(
+        [
         "",
         "## Talk-time timeline",
         "",
@@ -138,7 +150,8 @@ def render_markdown(result: dict[str, Any]) -> str:
         "",
         "## Example questions",
         "",
-    ]
+        ]
+    )
     if not examples:
         lines.append("_No questions detected._")
     else:
@@ -165,6 +178,17 @@ def render_html(result: dict[str, Any]) -> str:
     examples = _example_questions(result)
     rid = html.escape(str(meta.get("recording_id", "unknown")))
     audio_bn = html.escape(str(meta.get("audio_path_basename", "")))
+    methods = meta.get("methods") or {}
+    conf_note = ""
+    if methods.get("teacher_confidence") is not None:
+        conf_note = (
+            f"<br/>Teacher assignment confidence "
+            f"<code>{html.escape(str(methods.get('teacher_confidence')))}</code>"
+        )
+        if methods.get("teacher_uncertain"):
+            conf_note += (
+                " — <strong>low confidence; treat speaker splits as provisional</strong>"
+            )
 
     q_rows = []
     if not examples:
@@ -293,6 +317,7 @@ def render_html(result: dict[str, Any]) -> str:
       Recording <strong>{rid}</strong> · file <code>{audio_bn}</code><br/>
       Duration {_fmt_s(meta.get("duration_s"))} · device {html.escape(str(meta.get("device", "cpu")))}
       · teacher rule <code>{html.escape(str((meta.get("methods") or {}).get("teacher_rule", "")))}</code>
+      {conf_note}
     </p>
 
     <h2>Talk-time timeline</h2>

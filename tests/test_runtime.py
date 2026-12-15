@@ -9,7 +9,7 @@ def test_configure_cpu_threads() -> None:
     assert info["logical_cpus"] >= 1
 
 
-def test_recommended_threads_by_asr_mode() -> None:
+def test_recommended_threads_by_stage() -> None:
     assert recommended_cpu_threads("full_file") <= 4
     assert recommended_cpu_threads("per_segment") <= 8
     assert recommended_cpu_threads("per_segment") >= recommended_cpu_threads("full_file")

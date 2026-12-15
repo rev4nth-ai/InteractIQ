@@ -9,9 +9,13 @@ from __future__ import annotations
 
 import re
 from dataclasses import asdict, dataclass
+from typing import TYPE_CHECKING, Any
 
 from classroom_analytics.constants import LANGUAGE_MISMATCH, UNSUPPORTED_LANGUAGE
 from classroom_analytics.pipeline.word_assign import AssignedWord
+
+if TYPE_CHECKING:
+    import numpy as np
 
 _WH = re.compile(
     r"^\s*(who|what|when|where|why|how|which)\b",
@@ -257,9 +261,10 @@ def _is_question_utterance(text: str, *, role: str) -> bool:
             return False
         if has_qmark:
             # Reject tag-like / single-token noise with '?'.
-            return n_words >= 2 and not _BARE_TAG.match(t)
-        # Without '?': only clear short WH/AUX starts that look finished.
-        return (wh or aux) and 3 <= n_words <= 12 and _looks_complete(t)
+            # Allow long classroom student questions (multi-clause).
+            return 2 <= n_words <= 40 and not _BARE_TAG.match(t)
+        # Without '?': WH/AUX starts that look finished (slightly wider span).
+        return (wh or aux) and 3 <= n_words <= 24 and _looks_complete(t)
 
     # Teacher — pedagogic lexicon alone is not enough on long statements.
     if pedagogic:
@@ -285,37 +290,152 @@ def _is_question_utterance(text: str, *, role: str) -> bool:
     return False
 
 
+def _estimate_f0_hz(wav: Any, sample_rate: int) -> float | None:
+    """Very light autocorrelation F0 estimate (CPU). Returns None if unreliable."""
+    import numpy as np
+
+    x = np.asarray(wav, dtype=np.float64)
+    if x.size < int(0.04 * sample_rate):
+        return None
+    x = x - x.mean()
+    if float(np.std(x)) < 1e-6:
+        return None
+    # Search 80–400 Hz (classroom speech)
+    min_lag = max(1, int(sample_rate / 400))
+    max_lag = min(x.size - 1, int(sample_rate / 80))
+    if max_lag <= min_lag + 2:
+        return None
+    best_lag = None
+    best_corr = -1.0
+    for lag in range(min_lag, max_lag + 1):
+        a = x[:-lag]
+        b = x[lag:]
+        denom = float(np.sqrt(np.dot(a, a) * np.dot(b, b))) + 1e-12
+        corr = float(np.dot(a, b) / denom)
+        if corr > best_corr:
+            best_corr = corr
+            best_lag = lag
+    if best_lag is None or best_corr < 0.35:
+        return None
+    return float(sample_rate) / float(best_lag)
+
+
+def pitch_end_rise(
+    waveform: Any,
+    sample_rate: int,
+    start_s: float,
+    end_s: float,
+    *,
+    rise_ratio: float = 1.08,
+) -> bool:
+    """True if mean F0 in the final third exceeds the first third (rising cue)."""
+    import numpy as np
+
+    i0 = max(0, int(start_s * sample_rate))
+    i1 = min(int(waveform.shape[0]), int(end_s * sample_rate))
+    if i1 - i0 < int(0.12 * sample_rate):
+        return False
+    chunk = np.asarray(waveform[i0:i1], dtype=np.float64)
+    n = chunk.shape[0]
+    third = max(1, n // 3)
+    f0_a = _estimate_f0_hz(chunk[:third], sample_rate)
+    f0_b = _estimate_f0_hz(chunk[-third:], sample_rate)
+    if f0_a is None or f0_b is None or f0_a <= 0:
+        return False
+    return f0_b >= rise_ratio * f0_a
+
+
+def _student_context_question(
+    sent: str,
+    *,
+    prior_teacher_asked: bool,
+) -> bool:
+    """
+    Conversational student question: after a teacher prompt, accept clear WH/aux
+    or confirmation tags with '?'. Does not fire on bare rising pitch alone.
+    """
+    t = _strip_fillers(sent)
+    n_words = len(t.split())
+    has_qmark = "?" in t
+    wh = _WH.search(t) is not None
+    aux = _AUX_Q.search(t) is not None
+    if prior_teacher_asked and has_qmark and n_words >= 3 and not _BARE_TAG.match(t):
+        return True
+    if prior_teacher_asked and (wh or aux) and 3 <= n_words <= 28 and _looks_complete(t):
+        return True
+    # Soft confirmation after teacher pedagogic cue.
+    if prior_teacher_asked and has_qmark and re.search(
+        r"\b(is that right|does that mean|could it be|would that)\b", t, re.I
+    ):
+        return True
+    return False
+
+
 def detect_questions(
     words: list[AssignedWord],
     *,
     gap_s: float = 0.6,
     method: str = "text",
+    waveform: Any | None = None,
+    sample_rate: int | None = None,
 ) -> list[Question]:
     """
     Detect questions from assigned words.
 
-    Phase 10: conservative sentence-level scoring. ``method`` remains ``text``.
+    ``method``:
+      - ``text``: conservative text rules + conversational context (default)
+      - ``text+pitch``: pitch may *corroborate* weak student text cues (never alone)
     """
+    use_pitch = method == "text+pitch" and waveform is not None and sample_rate
     turns = collapse_turns(words, gap_s=gap_s)
     questions: list[Question] = []
     q_i = 1
+    prior_teacher_asked = False
     for turn in turns:
         if turn.speaker_id == "UNKNOWN":
             continue
         role = turn.role if turn.role in {"teacher", "student"} else "student"
         for sent, start_s, end_s in _sentence_spans(turn):
-            if not _is_question_utterance(sent, role=role):
-                continue
-            questions.append(
-                Question(
-                    id=f"Q{q_i}",
-                    text=sent,
-                    start_s=float(start_s),
-                    end_s=float(end_s),
-                    asker_speaker_id=turn.speaker_id,
-                    asker_role=role,
-                    method="text",
+            is_q = _is_question_utterance(sent, role=role)
+            q_method = "text"
+            if not is_q and role == "student":
+                if _student_context_question(sent, prior_teacher_asked=prior_teacher_asked):
+                    is_q = True
+                    q_method = "text+context"
+            # Pitch only corroborates: needs WH/aux/soft cue already, not bare rise.
+            if (
+                not is_q
+                and use_pitch
+                and role == "student"
+                and prior_teacher_asked
+                and len(sent.split()) >= 3
+                and (
+                    _WH.search(sent) is not None
+                    or _AUX_Q.search(sent) is not None
+                    or "?" in sent
                 )
-            )
-            q_i += 1
+                and pitch_end_rise(waveform, int(sample_rate), start_s, end_s)
+            ):
+                is_q = True
+                q_method = "text+pitch"
+            if is_q:
+                questions.append(
+                    Question(
+                        id=f"Q{q_i}",
+                        text=sent,
+                        start_s=float(start_s),
+                        end_s=float(end_s),
+                        asker_speaker_id=turn.speaker_id,
+                        asker_role=role,
+                        method=q_method,
+                    )
+                )
+                q_i += 1
+                if role == "teacher":
+                    prior_teacher_asked = True
+            elif role == "teacher" and _PEDAGOGIC.search(sent):
+                prior_teacher_asked = True
+            elif role == "student" and len(sent.split()) >= 4:
+                # Long student content turn consumes the open floor.
+                prior_teacher_asked = False
     return questions

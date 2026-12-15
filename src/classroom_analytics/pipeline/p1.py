@@ -131,6 +131,18 @@ def run_p1(
 
     rtf = timings["total_s"] / audio.duration_s if audio.duration_s > 0 else float("inf")
 
+    if effective_mode != "per_segment":
+        from classroom_analytics.pipeline.asr import resolve_asr_chunking
+
+        asr_chunking = resolve_asr_chunking(audio.duration_s)
+    else:
+        asr_chunking = {
+            "path": "per_segment",
+            "chunk_s": 0.0,
+            "overlap_s": 0.0,
+            "batch_size": 1,
+        }
+
     artifacts = P1Artifacts(
         recording_id=rid,
         out_dir=out_dir,
@@ -146,6 +158,7 @@ def run_p1(
         vad_pad_s=vad_pad_s,
         requested_asr_mode=asr_mode,
         recovery_stats=recovery_stats,
+        asr_chunking=asr_chunking,
     )
     return artifacts
 
@@ -157,6 +170,7 @@ def _write_artifacts(
     vad_pad_s: float = 0.15,
     requested_asr_mode: AsrMode | None = None,
     recovery_stats: dict[str, int] | None = None,
+    asr_chunking: dict[str, float | int | str] | None = None,
 ) -> None:
     vad_doc = {
         "recording_id": art.recording_id,
@@ -183,6 +197,7 @@ def _write_artifacts(
         "device": "cpu",
         "asr_mode": asr_mode,
         "requested_asr_mode": requested_asr_mode or asr_mode,
+        "asr_chunking": asr_chunking or {},
         "vad_pad_s": vad_pad_s if asr_mode == "per_segment" else None,
         "asr_model_id": art.asr.model_id,
         "language_request": art.asr.language_request,

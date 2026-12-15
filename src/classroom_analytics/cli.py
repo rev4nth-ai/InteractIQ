@@ -129,14 +129,33 @@ def analyze(
         None,
         "--cpu-threads",
         help=(
-            "Torch/BLAS thread count. Default is mode-aware "
-            "(4 for full_file, 8 for per_segment; Phase 9 measured)."
+            "Torch/BLAS thread count. Default: 4 for full_file ASR, then "
+            "retuned to 8 for ECAPA after ASR weights are released."
         ),
     ),
     preload_models: bool = typer.Option(
         True,
         "--preload-models/--no-preload-models",
         help="Eager-load ASR (+ ECAPA unless --skip-asr) before timed stages.",
+    ),
+    window_s: float = typer.Option(
+        1.5,
+        "--window-s",
+        help="ECAPA window length in seconds (Phase 12 experiment).",
+    ),
+    hop_s: float = typer.Option(
+        0.75,
+        "--hop-s",
+        help="ECAPA hop length in seconds (Phase 12 experiment).",
+    ),
+    diarization_mode: str = typer.Option(
+        "auto",
+        "--diarization-mode",
+        help=(
+            "auto | legacy | teacher_first | biggest_cluster. "
+            "auto uses teacher_first when hybrid VAD recovery suggests an "
+            "interactive classroom (accuracy pack)."
+        ),
     ),
 ) -> None:
     """
@@ -176,6 +195,22 @@ def analyze(
 
     if teacher_rule not in {"T1", "T2", "T1+T2"}:
         console.print("[red]error:[/red] --teacher-rule must be T1|T2|T1+T2.")
+        raise typer.Exit(code=2)
+
+    if diarization_mode not in {
+        "auto",
+        "legacy",
+        "teacher_first",
+        "biggest_cluster",
+    }:
+        console.print(
+            "[red]error:[/red] --diarization-mode must be "
+            "auto|legacy|teacher_first|biggest_cluster."
+        )
+        raise typer.Exit(code=2)
+
+    if window_s <= 0 or hop_s <= 0:
+        console.print("[red]error:[/red] --window-s and --hop-s must be > 0.")
         raise typer.Exit(code=2)
 
     lang = _parse_language(language)
@@ -284,6 +319,15 @@ def analyze(
             table.add_row("RTF", f"{p1.realtime_factor:.3f}")
             console.print(table)
 
+        # Free ASR weights before ECAPA so laptop RAM is not double-booked.
+        # Transcript words are already materialized in memory / on disk.
+        if not skip_asr:
+            from classroom_analytics.pipeline.asr import reset_asr_cache
+
+            reset_asr_cache()
+        # Embedding benefits from more threads than Nano full_file generate.
+        configure_cpu_threads(cpu_threads if cpu_threads is not None else 8)
+
         console.print(
             f"[bold]P2[/bold] ECAPA + own clustering "
             f"(--speaker-count {speaker_count})"
@@ -295,6 +339,8 @@ def analyze(
             recording_id=rid,
             speaker_count=speaker_count,  # type: ignore[arg-type]
             oracle_k=oracle_k,
+            window_s=window_s,
+            hop_s=hop_s,
         )
 
         t2 = Table(title="P2 artifacts")
@@ -304,41 +350,154 @@ def analyze(
         t2.add_row("method", p2.clustering.method)
         t2.add_row("windows", str(len(p2.windows)))
         t2.add_row("segments", str(len(p2.segments)))
+        t2.add_row("window/hop", f"{window_s}/{hop_s}")
         t2.add_row("silhouette", str(p2.clustering.silhouette))
         t2.add_row("timings", str({k: round(v, 2) for k, v in p2.timings_s.items()}))
         t2.add_row("speakers", str(p2.speakers_path))
         t2.add_row("timeline", str(p2.timeline_path))
         console.print(t2)
 
-        console.print(f"[bold]P3[/bold] teacher ID (--teacher-rule {teacher_rule})")
         from classroom_analytics.pipeline.p3 import load_words_jsonl, run_p3
+        from classroom_analytics.pipeline.teacher import TeacherDecision
 
         words = p1_words
         if words is None:
             words = load_words_jsonl(run_dir / "transcript.jsonl") or None
 
-        p3 = run_p3(
-            p2.segments,
-            run_dir,
-            recording_id=rid,
-            words=words,
-            teacher_rule=teacher_rule,  # type: ignore[arg-type]
-            labels_dir=labels_dir,
-        )
-        t3 = Table(title="P3 artifacts")
-        t3.add_column("Item")
-        t3.add_column("Value")
-        t3.add_row("teacher", p3.decision.teacher_speaker_id)
-        t3.add_row("rule_used", p3.decision.rule)
-        t3.add_row("role_map", str(p3.decision.role_map))
-        t3.add_row("roles_json", str(p3.roles_path))
-        if p3.eval_results:
-            for ev in p3.eval_results:
-                t3.add_row(
-                    f"A2:{ev.rule}",
-                    f"correct={ev.teacher_correct} | talk_err_s={ev.teacher_talk_abs_error_s:.2f}",
+        recovery_stats: dict = {}
+        summary_path = run_dir / "p1_summary.json"
+        if summary_path.is_file():
+            import json as _json_rec
+
+            recovery_stats = dict(
+                (_json_rec.loads(summary_path.read_text(encoding="utf-8")).get(
+                    "speech_recovery"
                 )
-        console.print(t3)
+                or {})
+            )
+        from classroom_analytics.pipeline.diarization_policy import (
+            resolve_diarization_mode,
+        )
+
+        resolved_diar = resolve_diarization_mode(
+            diarization_mode,
+            recovery_stats=recovery_stats,
+            clustering_k=p2.clustering.k,
+            clustering_silhouette=p2.clustering.silhouette,
+        )
+        if resolved_diar != diarization_mode:
+            console.print(
+                f"[dim]diarization auto → {resolved_diar} "
+                f"(requested={diarization_mode})[/dim]"
+            )
+
+        console.print(
+            f"[bold]P3[/bold] diarization_mode={resolved_diar} "
+            f"(--teacher-rule {teacher_rule})"
+        )
+        teacher_talk_override_s = None
+        if resolved_diar == "teacher_first":
+            from classroom_analytics.pipeline.teacher_first import run_teacher_first
+
+            if p2.embeddings is None:
+                console.print("[red]error:[/red] teacher_first requires P2 embeddings.")
+                raise typer.Exit(code=2)
+            tf = run_teacher_first(
+                p2.embeddings,
+                p2.windows,
+                duration_s=p1_audio.duration_s,
+                speaker_count=speaker_count,
+                oracle_k=oracle_k,
+            )
+            decision = TeacherDecision(
+                teacher_speaker_id=tf.teacher_speaker_id,
+                role_map=tf.role_map,
+                rule="teacher_first",
+                confidence=1.0,
+            )
+            p2_segments = tf.segments
+            teacher_talk_override_s = tf.teacher_talk_s
+            # Write roles.json manually
+            import json as _json
+
+            roles_doc = {
+                "recording_id": rid,
+                "teacher_speaker_id": tf.teacher_speaker_id,
+                "role_map": tf.role_map,
+                "rule": "teacher_first",
+                "teacher_talk_s_independent": tf.teacher_talk_s,
+                "num_students": tf.num_students,
+            }
+            (run_dir / "roles.json").write_text(
+                _json.dumps(roles_doc, indent=2), encoding="utf-8"
+            )
+            t3 = Table(title="P3 teacher_first")
+            t3.add_column("Item")
+            t3.add_column("Value")
+            t3.add_row("teacher", tf.teacher_speaker_id)
+            t3.add_row("num_students", str(tf.num_students))
+            t3.add_row("teacher_talk_s", f"{tf.teacher_talk_s:.2f}")
+            t3.add_row("role_map", str(tf.role_map))
+            console.print(t3)
+            p3_decision = decision
+        elif resolved_diar == "biggest_cluster":
+            from classroom_analytics.pipeline.teacher_first import biggest_cluster_teacher
+            import numpy as np
+
+            durs = np.asarray([w.duration_s for w in p2.windows], dtype=np.float64)
+            role_map, teacher_spk, segs = biggest_cluster_teacher(
+                p2.embeddings if p2.embeddings is not None else np.zeros((0, 192)),
+                p2.windows,
+                p2.clustering,
+                duration_s=p1_audio.duration_s,
+                durations=durs,
+            )
+            p2_segments = segs
+            p3_decision = TeacherDecision(
+                teacher_speaker_id=teacher_spk,
+                role_map=role_map,
+                rule="biggest_cluster",
+            )
+            import json as _json
+
+            (run_dir / "roles.json").write_text(
+                _json.dumps(
+                    {
+                        "recording_id": rid,
+                        "teacher_speaker_id": teacher_spk,
+                        "role_map": role_map,
+                        "rule": "biggest_cluster",
+                    },
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+            console.print(f"teacher={teacher_spk} role_map={role_map}")
+        else:
+            p3 = run_p3(
+                p2.segments,
+                run_dir,
+                recording_id=rid,
+                words=words,
+                teacher_rule=teacher_rule,  # type: ignore[arg-type]
+                labels_dir=labels_dir,
+            )
+            p2_segments = p2.segments
+            p3_decision = p3.decision
+            t3 = Table(title="P3 artifacts")
+            t3.add_column("Item")
+            t3.add_column("Value")
+            t3.add_row("teacher", p3.decision.teacher_speaker_id)
+            t3.add_row("rule_used", p3.decision.rule)
+            t3.add_row("role_map", str(p3.decision.role_map))
+            t3.add_row("roles_json", str(p3.roles_path))
+            if p3.eval_results:
+                for ev in p3.eval_results:
+                    t3.add_row(
+                        f"A2:{ev.rule}",
+                        f"correct={ev.teacher_correct} | talk_err_s={ev.teacher_talk_abs_error_s:.2f}",
+                    )
+            console.print(t3)
 
         console.print("[bold]P4[/bold] word assign + questions + metrics → result.json")
         from classroom_analytics.pipeline.p4 import run_p4
@@ -371,16 +530,18 @@ def analyze(
             out_dir=run_dir,
             audio_basename=audio.name,
             duration_s=p1_audio.duration_s,
-            segments=p2.segments,
-            role_decision=p3.decision,
+            segments=p2_segments,
+            role_decision=p3_decision,
             words=words,
             vad_segments=p1_vad,
             asr_model_id=asr_model_id,
             speaker_count_method=p2.clustering.method,
+            clustering_method=resolved_diar,
             realtime_factor=rtf,
             pipeline_realtime_factor=pipeline_rtf,
             pipeline_wall_s=pipeline_wall_s,
             stage_timings_s=stage_timings,
+            teacher_talk_override_s=teacher_talk_override_s,
         )
         t4 = Table(title="P4 artifacts")
         t4.add_column("Item")

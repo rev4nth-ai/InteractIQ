@@ -1,13 +1,15 @@
 """SpeechBrain ECAPA speaker embeddings (pretrained encoder only — not a diarizer).
 
-Phase 10 CPU notes:
+Phase 12 CPU optimizations (measured):
 - Process-level model cache (unchanged).
-- Length-sorted micro-batches reduce padding waste and pad-induced drift.
-- Default batch size 16 (similar-length windows); still L2-normalized.
+- Group same-length windows into dense batches (classroom windows are near-fixed length).
+- Larger default batch size; float32 path until L2 norm.
+- ``eval()`` + ``inference_mode``; no per-window model reload.
 """
 
 from __future__ import annotations
 
+from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -38,7 +40,14 @@ def load_ecapa(savedir: Path | None = None):
         kwargs["savedir"] = str(savedir)
 
     _classifier = EncoderClassifier.from_hparams(**kwargs)
+    _classifier.eval()
     return _classifier
+
+
+def reset_ecapa_cache() -> None:
+    """Test / profiler helper — drop process cache."""
+    global _classifier
+    _classifier = None
 
 
 def _as_float32_1d(wav: np.ndarray) -> np.ndarray:
@@ -54,7 +63,7 @@ def embed_waveforms(
     waveforms: list[np.ndarray],
     *,
     sample_rate: int = SAMPLE_RATE_HZ,
-    batch_size: int = 16,
+    batch_size: int = 64,
     savedir: Path | None = None,
     min_samples: int = int(0.5 * SAMPLE_RATE_HZ),
 ) -> np.ndarray:
@@ -71,55 +80,48 @@ def embed_waveforms(
         return np.zeros((0, 192), dtype=np.float64)
 
     classifier = load_ecapa(savedir=savedir)
-    outs: list[np.ndarray] = [np.zeros(0, dtype=np.float64) for _ in range(n)]
 
-    # Prepare valid clips; process longest-first within each batch for less pad.
-    valid: list[tuple[int, np.ndarray]] = []
+    # Bucket by exact sample length so batches need little/no padding.
+    by_len: dict[int, list[tuple[int, np.ndarray]]] = defaultdict(list)
     for i, wav in enumerate(waveforms):
         x = _as_float32_1d(wav)
         if x.size < min_samples:
             continue
-        valid.append((i, x))
+        by_len[int(x.shape[0])].append((i, x))
 
-    dim: int | None = None
+    result = np.zeros((n, 192), dtype=np.float64)
 
     def flush(batch_items: list[tuple[int, np.ndarray]]) -> None:
-        nonlocal dim
         if not batch_items:
             return
-        # Sort by length descending inside the batch (SpeechBrain pad sensitivity).
-        batch_items = sorted(batch_items, key=lambda it: it[1].shape[0], reverse=True)
         lengths = [w.shape[0] for _, w in batch_items]
         max_len = max(lengths)
-        batch = torch.zeros(len(batch_items), max_len, dtype=torch.float32)
-        wav_lens = torch.zeros(len(batch_items), dtype=torch.float32)
-        for row, (_, w) in enumerate(batch_items):
-            batch[row, : w.shape[0]] = torch.from_numpy(w)
-            wav_lens[row] = w.shape[0] / max_len
+        same_len = min(lengths) == max_len
+        bsz = len(batch_items)
+        if same_len:
+            batch = torch.from_numpy(np.stack([w for _, w in batch_items], axis=0))
+            wav_lens = torch.ones(bsz, dtype=torch.float32)
+        else:
+            batch = torch.zeros(bsz, max_len, dtype=torch.float32)
+            wav_lens = torch.zeros(bsz, dtype=torch.float32)
+            for row, (_, w) in enumerate(batch_items):
+                batch[row, : w.shape[0]] = torch.from_numpy(w)
+                wav_lens[row] = w.shape[0] / max_len
         with torch.inference_mode():
             emb = classifier.encode_batch(batch, wav_lens=wav_lens)
-        emb_np = emb.squeeze(1).detach().cpu().numpy().astype(np.float64)
+        emb_np = emb.squeeze(1).detach().cpu().numpy()
         if emb_np.ndim == 1:
             emb_np = emb_np.reshape(1, -1)
-        dim = emb_np.shape[1]
+        d = int(emb_np.shape[1])
         for row, (idx, _) in enumerate(batch_items):
-            outs[idx] = emb_np[row]
+            result[idx, :d] = emb_np[row]
 
-    pending: list[tuple[int, np.ndarray]] = []
-    for item in valid:
-        pending.append(item)
-        if len(pending) >= batch_size:
-            flush(pending)
-            pending = []
-    flush(pending)
+    # Process longest lengths first; chunk by batch_size.
+    for length in sorted(by_len.keys(), reverse=True):
+        items = by_len[length]
+        for start in range(0, len(items), batch_size):
+            flush(items[start : start + batch_size])
 
-    if dim is None:
-        return np.zeros((n, 192), dtype=np.float64)
-
-    result = np.zeros((n, dim), dtype=np.float64)
-    for i, vec in enumerate(outs):
-        if vec.size == dim:
-            result[i] = vec
     norms = np.linalg.norm(result, axis=1, keepdims=True)
     nonzero = norms[:, 0] > 1e-12
     result[nonzero] = result[nonzero] / norms[nonzero]

@@ -38,6 +38,7 @@ class P2Artifacts:
     segments: list[SpeakerSegment]
     timings_s: dict[str, float]
     speaker_count_mode: str
+    embeddings: np.ndarray | None = None
 
     @property
     def speakers_path(self) -> Path:
@@ -67,6 +68,7 @@ def run_p2(
     k_max: int = 12,
     max_cluster_windows: int = 300,
     ecapa_savedir: Path | None = None,
+    ecapa_batch_size: int = 64,
 ) -> P2Artifacts:
     """
     Run P2 and write speakers.json, timeline.json, p2_summary.json.
@@ -99,6 +101,7 @@ def run_p2(
     embeddings = embed_waveforms(
         wavs,
         sample_rate=audio.sample_rate,
+        batch_size=max(1, int(ecapa_batch_size)),
         savedir=ecapa_savedir,
     )
     timings["embed_s"] = time.perf_counter() - t
@@ -137,6 +140,7 @@ def run_p2(
         segments=segments,
         timings_s=timings,
         speaker_count_mode=speaker_count,
+        embeddings=embeddings,
     )
     _write_artifacts(art, audio, embeddings)
     return art

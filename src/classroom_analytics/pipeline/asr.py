@@ -74,6 +74,20 @@ def load_asr(asr_model: AsrSize = "nano") -> tuple[Any, Any, str]:
     return processor, model, model_id
 
 
+def reset_asr_cache() -> None:
+    """Drop process-level ASR cache (frees RAM before P2 / tests)."""
+    global _processor, _model, _loaded_model_id
+    _processor = None
+    _model = None
+    _loaded_model_id = None
+    try:
+        import gc
+
+        gc.collect()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def warmup_asr(asr_model: AsrSize = "nano", *, seconds: float = 1.0) -> float:
     """
     Run a tiny generate+align pass so weight load / one-time kernels are paid
@@ -88,90 +102,35 @@ def warmup_asr(asr_model: AsrSize = "nano", *, seconds: float = 1.0) -> float:
     return time.perf_counter() - t0
 
 
-def transcribe_waveform(
-    waveform: np.ndarray,
-    *,
-    asr_model: AsrSize = "nano",
-    language: str | None = "en",
-    transcript_mode: str = "verbatim",
-) -> AsrResult:
-    """
-    Transcribe mono 16 kHz float waveform with word timestamps.
-
-    ``language``: one of the 14 supported codes, or None for model auto-detect.
-    Cohere does not return the detected language code; we post-tag unsupported
-    scripts (see ``language_tags``).
-    """
-    if language is not None and language not in SUPPORTED_ASR_LANGUAGES:
-        raise ValueError(
-            f"language={language!r} is not in Cohere supported set "
-            f"{sorted(SUPPORTED_ASR_LANGUAGES)}; use None for auto or a supported code."
-        )
-
-    processor, model, model_id = load_asr(asr_model)
-    device = _torch_device()
-
+def _as_mono_f32(waveform: np.ndarray) -> np.ndarray:
     if waveform.dtype == np.float32 and waveform.ndim == 1 and waveform.flags.c_contiguous:
         audio = waveform
     else:
         audio = np.ascontiguousarray(waveform, dtype=np.float32)
     if audio.ndim != 1:
         raise ValueError("waveform must be mono 1-D")
+    return audio
 
-    inputs = processor.apply_transcription_request(
-        audio,
-        language=language,
-        transcript_mode=transcript_mode,
-    )
-    inputs = inputs.to(device, dtype=model.dtype)
 
-    # Alignment logits are mandatory for word timestamps / speaker attribution.
-    # Keep generation defaults otherwise — do not drop timestamps for speed.
-    with torch.inference_mode():
-        outputs = model.generate(
-            **inputs,
-            return_alignment_logits=True,
-            use_cache=True,
-        )
-
-    # decode may return list[str]
-    transcripts = processor.decode(
-        outputs.sequences,
-        skip_special_tokens=True,
-        audio_chunk_index=inputs.get("audio_chunk_index"),
-    )
-    if isinstance(transcripts, str):
-        transcript_list = [transcripts]
-    else:
-        transcript_list = list(transcripts)
-
-    aligned = processor.align_word_timestamps(
-        transcript_list,
-        outputs.alignment_logits,
-        inputs["attention_mask"],
-        language=language,
-        audio_chunk_index=inputs.get("audio_chunk_index"),
-    )
-    if isinstance(aligned, dict):
-        aligned_list = [aligned]
-    else:
-        aligned_list = list(aligned)
-
+def _words_from_aligned(
+    aligned_list: list[dict[str, Any]],
+    *,
+    language: str | None,
+    time_offset_s: float = 0.0,
+) -> tuple[list[Word], list[str]]:
     words: list[Word] = []
     texts: list[str] = []
     for item in aligned_list:
         full = item.get("text") or ""
         texts.append(full)
         stretch_lang = tag_language_for_text(full, language)
-        chunks = item.get("chunks") or []
-        for ch in chunks:
+        for ch in item.get("chunks") or []:
             wtext = (ch.get("text") or "").strip()
             if not wtext:
                 continue
             ts = ch.get("timestamp") or (None, None)
             start_s = float(ts[0]) if ts[0] is not None else 0.0
             end_s = float(ts[1]) if ts[1] is not None else start_s
-            # Per-word tag (code-switch aware). Only true unsupported is redacted.
             word_lang = tag_language_for_text(wtext, language)
             if stretch_lang == UNSUPPORTED_LANGUAGE or word_lang == UNSUPPORTED_LANGUAGE:
                 word_lang = UNSUPPORTED_LANGUAGE
@@ -184,20 +143,231 @@ def transcribe_waveform(
                     word_lang = LANGUAGE_MISMATCH
                 display = wtext
             words.append(
-                Word(text=display, start_s=start_s, end_s=end_s, language=word_lang)
+                Word(
+                    text=display,
+                    start_s=start_s + time_offset_s,
+                    end_s=end_s + time_offset_s,
+                    language=word_lang,
+                )
             )
+    return words, texts
 
+
+def _generate_aligned(
+    processor: Any,
+    model: Any,
+    audio_batch: np.ndarray | list[np.ndarray],
+    *,
+    language: str | None,
+    transcript_mode: str,
+) -> list[dict[str, Any]]:
+    device = _torch_device()
+    inputs = processor.apply_transcription_request(
+        audio_batch,
+        language=language,
+        transcript_mode=transcript_mode,
+    )
+    inputs = inputs.to(device, dtype=model.dtype)
+    with torch.inference_mode():
+        outputs = model.generate(
+            **inputs,
+            return_alignment_logits=True,
+            use_cache=True,
+        )
+    transcripts = processor.decode(
+        outputs.sequences,
+        skip_special_tokens=True,
+        audio_chunk_index=inputs.get("audio_chunk_index"),
+    )
+    transcript_list = [transcripts] if isinstance(transcripts, str) else list(transcripts)
+    aligned = processor.align_word_timestamps(
+        transcript_list,
+        outputs.alignment_logits,
+        inputs["attention_mask"],
+        language=language,
+        audio_chunk_index=inputs.get("audio_chunk_index"),
+    )
+    if isinstance(aligned, dict):
+        return [aligned]
+    return list(aligned)
+
+
+def _transcribe_single_pass(
+    audio: np.ndarray,
+    *,
+    asr_model: AsrSize,
+    language: str | None,
+    transcript_mode: str,
+) -> AsrResult:
+    processor, model, model_id = load_asr(asr_model)
+    aligned_list = _generate_aligned(
+        processor, model, audio, language=language, transcript_mode=transcript_mode
+    )
+    words, texts = _words_from_aligned(aligned_list, language=language)
     full_text = " ".join(texts).strip()
-    full_tag = tag_language_for_text(full_text, language)
-    if full_tag == UNSUPPORTED_LANGUAGE:
+    if tag_language_for_text(full_text, language) == UNSUPPORTED_LANGUAGE:
         full_text = UNSUPPORTED_TEXT
-
     return AsrResult(
         words=words,
         full_text=full_text,
         model_id=model_id,
         language_request=language,
     )
+
+
+def _transcribe_batched_chunks(
+    audio: np.ndarray,
+    *,
+    asr_model: AsrSize,
+    language: str | None,
+    transcript_mode: str,
+    chunk_s: float,
+    overlap_s: float,
+    batch_size: int,
+    sample_rate: int = SAMPLE_RATE_HZ,
+) -> AsrResult:
+    """
+    Overlapping waveform chunks transcribed in small batches (one generate call
+    per batch). Measured ~1.3–1.5× vs single-pass on 30s Nano with equal word
+    bags when chunk_s≈18 and overlap_s≈2.
+    """
+    processor, model, model_id = load_asr(asr_model)
+    duration_s = float(audio.shape[0]) / float(sample_rate)
+    hop = max(0.5, float(chunk_s) - float(overlap_s))
+    starts: list[float] = []
+    t = 0.0
+    while t < duration_s - 0.15:
+        starts.append(t)
+        if t + chunk_s >= duration_s - 1e-6:
+            break
+        t += hop
+    if not starts:
+        starts = [0.0]
+
+    clips: list[np.ndarray] = []
+    offsets: list[float] = []
+    for st in starts:
+        en = min(duration_s, st + chunk_s)
+        i0 = int(round(st * sample_rate))
+        i1 = int(round(en * sample_rate))
+        clip = audio[i0:i1]
+        if clip.size < int(0.35 * sample_rate):
+            continue
+        clips.append(np.ascontiguousarray(clip, dtype=np.float32))
+        offsets.append(st)
+
+    all_words: list[Word] = []
+    texts: list[str] = []
+    bs = max(1, int(batch_size))
+    for i in range(0, len(clips), bs):
+        batch = clips[i : i + bs]
+        offs = offsets[i : i + bs]
+        aligned_list = _generate_aligned(
+            processor, model, batch, language=language, transcript_mode=transcript_mode
+        )
+        # Expect one aligned transcript object per audio in the batch.
+        for item, off in zip(aligned_list, offs):
+            w, tx = _words_from_aligned([item], language=language, time_offset_s=off)
+            all_words.extend(w)
+            texts.extend(tx)
+
+    all_words = dedupe_boundary_words(all_words, time_tol_s=0.12)
+    full_text = " ".join(texts).strip()
+    if tag_language_for_text(full_text, language) == UNSUPPORTED_LANGUAGE:
+        full_text = UNSUPPORTED_TEXT
+    return AsrResult(
+        words=all_words,
+        full_text=full_text,
+        model_id=model_id,
+        language_request=language,
+    )
+
+
+def transcribe_waveform(
+    waveform: np.ndarray,
+    *,
+    asr_model: AsrSize = "nano",
+    language: str | None = "en",
+    transcript_mode: str = "verbatim",
+    chunk_s: float | None = None,
+    chunk_overlap_s: float = 2.0,
+    chunk_batch_size: int = 2,
+) -> AsrResult:
+    """
+    Transcribe mono 16 kHz float waveform with word timestamps.
+
+    ``language``: one of the 14 supported codes, or None for model auto-detect.
+    Cohere does not return the detected language code; we post-tag unsupported
+    scripts (see ``language_tags``).
+
+    Chunking policy (P1–P4 audit on classroom audio):
+    - ``chunk_s is None`` (default): auto — single-pass when duration ≤ 60s
+      (better word bags on short crops); overlapping batched chunks (18s/2s)
+      when duration > 60s because a single generate on ~4.5 min audio did not
+      finish faster than chunking on this CPU and may stall.
+    - ``chunk_s=0``: force single full-file generate.
+    - ``chunk_s>0``: force that chunk length.
+    """
+    if language is not None and language not in SUPPORTED_ASR_LANGUAGES:
+        raise ValueError(
+            f"language={language!r} is not in Cohere supported set "
+            f"{sorted(SUPPORTED_ASR_LANGUAGES)}; use None for auto or a supported code."
+        )
+
+    audio = _as_mono_f32(waveform)
+    duration_s = float(audio.shape[0]) / float(SAMPLE_RATE_HZ)
+
+    # Auto: single-pass for short clips; batched chunks for long classroom audio.
+    use_chunk_s: float | None
+    if chunk_s is None:
+        use_chunk_s = 18.0 if duration_s > 60.0 else 0.0
+    else:
+        use_chunk_s = float(chunk_s)
+
+    if use_chunk_s and use_chunk_s > 0 and duration_s > use_chunk_s + 1.0:
+        return _transcribe_batched_chunks(
+            audio,
+            asr_model=asr_model,
+            language=language,
+            transcript_mode=transcript_mode,
+            chunk_s=use_chunk_s,
+            overlap_s=chunk_overlap_s,
+            batch_size=chunk_batch_size,
+        )
+
+    return _transcribe_single_pass(
+        audio,
+        asr_model=asr_model,
+        language=language,
+        transcript_mode=transcript_mode,
+    )
+
+
+def resolve_asr_chunking(
+    duration_s: float,
+    *,
+    chunk_s: float | None = None,
+    chunk_overlap_s: float = 2.0,
+    chunk_batch_size: int = 2,
+) -> dict[str, float | int | str]:
+    """Describe which ASR path ``transcribe_waveform`` will take (for provenance)."""
+    if chunk_s is None:
+        use_chunk_s = 18.0 if duration_s > 60.0 else 0.0
+    else:
+        use_chunk_s = float(chunk_s)
+    if use_chunk_s and use_chunk_s > 0 and duration_s > use_chunk_s + 1.0:
+        return {
+            "path": "batched_chunks",
+            "chunk_s": float(use_chunk_s),
+            "overlap_s": float(chunk_overlap_s),
+            "batch_size": int(chunk_batch_size),
+        }
+    return {
+        "path": "single_pass",
+        "chunk_s": 0.0,
+        "overlap_s": 0.0,
+        "batch_size": 1,
+    }
 
 
 def pad_speech_intervals(

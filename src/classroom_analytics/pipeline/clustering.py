@@ -69,30 +69,31 @@ def _average_linkage_merge_history(sim: np.ndarray) -> list[tuple[int, int, floa
     history: list[tuple[int, int, float, int]] = []
 
     while len(active) > 1:
-        # Sorted for deterministic tie-breaking (set iteration order is unstable).
+        # Deterministic order for tie-breaks; NumPy argmax on upper triangle.
         alive = sorted(active)
-        best_sim = -np.inf
-        best_pair: tuple[int, int] | None = None
-        for i, ca in enumerate(alive):
-            row = table[ca]
-            for cb in alive[i + 1 :]:
-                s = float(row[cb])
-                if s > best_sim:
-                    best_sim = s
-                    best_pair = (ca, cb)
-        assert best_pair is not None
-        ca, cb = best_pair
+        m = len(alive)
+        sub = table[np.ix_(alive, alive)].copy()
+        # Mask diagonal + lower triangle so argmax is unique/stable.
+        tril = np.tril_indices(m)
+        sub[tril] = -np.inf
+        flat = int(np.argmax(sub))
+        i0, i1 = divmod(flat, m)
+        if not np.isfinite(sub[i0, i1]):
+            break
+        ca, cb = alive[i0], alive[i1]
+        if ca > cb:
+            ca, cb = cb, ca
+        best_sim = float(sub[i0, i1])
         new_id = next_id
         next_id += 1
         na, nb = int(sizes[ca]), int(sizes[cb])
         sizes[new_id] = na + nb
-        # Update similarities to remaining clusters (UPGMA / average linkage).
-        for ck in alive:
-            if ck == ca or ck == cb:
-                continue
-            s_new = (na * table[ca, ck] + nb * table[cb, ck]) / float(na + nb)
-            table[new_id, ck] = s_new
-            table[ck, new_id] = s_new
+        # Vectorized UPGMA update vs remaining clusters.
+        others = np.asarray([ck for ck in alive if ck != ca and ck != cb], dtype=np.int64)
+        if others.size:
+            s_new = (na * table[ca, others] + nb * table[cb, others]) / float(na + nb)
+            table[new_id, others] = s_new
+            table[others, new_id] = s_new
         table[new_id, new_id] = -np.inf
         active.remove(ca)
         active.remove(cb)
@@ -123,7 +124,7 @@ def labels_from_history(n: int, history: list[tuple[int, int, float, int]], k: i
 
 
 def silhouette_scores(embeddings: np.ndarray, labels: np.ndarray) -> float:
-    """Mean silhouette with d_ij = 1 - cosine (no sklearn)."""
+    """Mean silhouette with d_ij = 1 - cosine (no sklearn). Vectorized clusters."""
     x = l2_normalize(embeddings)
     n = x.shape[0]
     labels = np.asarray(labels, dtype=np.int64)
@@ -133,24 +134,25 @@ def silhouette_scores(embeddings: np.ndarray, labels: np.ndarray) -> float:
     if uniq.size < 2:
         return 0.0
 
-    sim = x @ x.T
-    dist = 1.0 - sim
+    dist = 1.0 - (x @ x.T)
     np.fill_diagonal(dist, 0.0)
 
+    # Precompute per-cluster member index lists.
+    members = {int(lab): np.flatnonzero(labels == lab) for lab in uniq}
     s_vals = np.zeros(n, dtype=np.float64)
     for i in range(n):
-        own = labels == labels[i]
-        own_count = int(own.sum()) - 1
+        own_lab = int(labels[i])
+        own = members[own_lab]
+        own_count = own.size - 1
         if own_count <= 0:
             s_vals[i] = 0.0
             continue
-        a = float(dist[i, own].sum() - dist[i, i]) / own_count
+        a = float(dist[i, own].sum()) / own_count  # diag already 0
         b = np.inf
-        for lab in uniq:
-            if lab == labels[i]:
+        for lab, idxs in members.items():
+            if lab == own_lab:
                 continue
-            mask = labels == lab
-            b = min(b, float(dist[i, mask].mean()))
+            b = min(b, float(dist[i, idxs].mean()))
         denom = max(a, b)
         s_vals[i] = 0.0 if denom == 0 else (b - a) / denom
     return float(np.mean(s_vals))
@@ -261,6 +263,72 @@ def _assign_nearest(embeddings: np.ndarray, centroids: np.ndarray) -> np.ndarray
     # cosine similarity → argmax
     sims = x @ c.T
     return np.argmax(sims, axis=1).astype(np.int64)
+
+
+def spherical_kmeans(
+    embeddings: np.ndarray,
+    k: int,
+    *,
+    init_centroids: np.ndarray | None = None,
+    max_iter: int = 25,
+    seed: int = 0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Cosine / spherical k-means (own code).
+
+    JEDM classroom diarization (2025) found k-means on ECAPA embeddings beat
+    agglomerative clustering for talk-time estimation when K is known. We use
+    AHC only to propose K + init, then refine with this step.
+    """
+    x = l2_normalize(embeddings)
+    n = x.shape[0]
+    if n == 0 or k <= 0:
+        return np.zeros(0, dtype=np.int64), np.zeros((0, x.shape[1] if x.ndim == 2 else 0))
+    k_eff = max(1, min(int(k), n))
+    rng = np.random.default_rng(seed)
+    if init_centroids is not None and init_centroids.shape[0] >= k_eff:
+        cents = l2_normalize(init_centroids[:k_eff].astype(np.float64))
+    else:
+        # Farthest-point init on the unit sphere (no sklearn).
+        first = int(rng.integers(0, n))
+        chosen = [first]
+        min_sim = x @ x[first]
+        for _ in range(1, k_eff):
+            nxt = int(np.argmin(min_sim))
+            chosen.append(nxt)
+            min_sim = np.minimum(min_sim, x @ x[nxt])
+        cents = x[np.asarray(chosen, dtype=np.int64)]
+
+    labels = np.zeros(n, dtype=np.int64)
+    for _ in range(max_iter):
+        sims = x @ cents.T
+        new_labels = np.argmax(sims, axis=1).astype(np.int64)
+        new_cents = np.zeros_like(cents)
+        empty = False
+        for lab in range(k_eff):
+            mask = new_labels == lab
+            if not np.any(mask):
+                empty = True
+                new_cents[lab] = cents[lab]
+                continue
+            new_cents[lab] = l2_normalize(x[mask].mean(axis=0, keepdims=True))[0]
+        if empty:
+            # Re-seed empty clusters to farthest residual points.
+            for lab in range(k_eff):
+                if np.any(new_labels == lab):
+                    continue
+                sims_all = x @ new_cents.T
+                residual = np.max(sims_all, axis=1)
+                nxt = int(np.argmin(residual))
+                new_cents[lab] = x[nxt]
+                new_labels[nxt] = lab
+        if np.array_equal(new_labels, labels):
+            labels = new_labels
+            cents = new_cents
+            break
+        labels = new_labels
+        cents = new_cents
+    return labels, cents
 
 
 def absorb_small_clusters(
@@ -580,6 +648,20 @@ def cluster_embeddings(
     sub_labels = labels_from_history(n_sub, history, k)
     cents = _centroids(x, sub_labels, k)
     labels = _assign_nearest(x_all, cents)
+    # Classroom accuracy: spherical k-means refine (JEDM 2025) only when AHC
+    # separation is weak. Strong clusters (e.g. clear teacher/student) regress
+    # teacher talk-time if forcibly re-seeded.
+    sil_ahc = float(silhouette_scores(x, sub_labels)) if k >= 2 else 0.0
+    if k >= 2 and n >= k and sil_ahc < 0.20:
+        km_labels, km_cents = spherical_kmeans(
+            x_all, k, init_centroids=cents, seed=seed
+        )
+        # Keep refine only when it does not collapse a real cluster.
+        if len(set(km_labels.tolist())) >= min(k, 2):
+            labels = km_labels
+            cents = km_cents
+            if "+kmeans" not in method:
+                method = f"{method}+kmeans"
     # Ensure label ids are 0..k'-1 for non-empty clusters
     used = sorted(set(labels.tolist()))
     remap = {old: i for i, old in enumerate(used)}
@@ -652,7 +734,12 @@ def cluster_embeddings(
     if absorb_small or absorb_opening:
         if "+mcs" not in method:
             method = f"{method}+mcs"
-    sil = silhouette_scores(x_all[: min(n, max_cluster_windows)], labels[idx]) if k_eff >= 2 else 0.0
+    # Silhouette on the same subsample used for K selection (labels aligned to idx).
+    sil = (
+        float(silhouette_scores(x_all[idx], labels[idx]))
+        if k_eff >= 2
+        else 0.0
+    )
 
     return ClusteringResult(
         labels=labels,

@@ -29,24 +29,28 @@ def augment_vad_with_asr_words(
     segments: list[VadSegment],
     words: list[Word],
     *,
-    pad_s: float = 0.2,
-    gap_merge_s: float = 0.5,
+    pad_s: float = 0.28,
+    gap_merge_s: float = 0.45,
     duration_s: float | None = None,
 ) -> list[VadSegment]:
-    """Add short speech intervals covering ASR words that fell in VAD silence."""
+    """Add short speech intervals covering ASR words that fell in VAD silence.
+
+    Slightly wider pads help catch brief student answers (classroom DER papers
+    show short utterances dominate miss/confusion).
+    """
     if not words:
         return list(segments)
 
     extras: list[VadSegment] = []
     for w in words:
         mid = 0.5 * (w.start_s + w.end_s)
-        if _in_any_segment(mid, segments):
+        if _in_any_segment(mid, segments, slack_s=0.08):
             continue
         a = max(0.0, w.start_s - pad_s)
         b = w.end_s + pad_s
         if duration_s is not None:
             b = min(b, float(duration_s))
-        if b - a >= 0.15:
+        if b - a >= 0.12:
             extras.append(VadSegment(start_s=a, end_s=b))
 
     if not extras:
@@ -75,20 +79,20 @@ def recover_quiet_gaps(
     sample_rate: int,
     segments: list[VadSegment],
     *,
-    frame_ms: int = 30,
-    min_gap_s: float = 0.6,
+    frame_ms: int = 25,
+    min_gap_s: float = 0.35,
     max_gap_s: float = 8.0,
-    min_island_s: float = 0.45,
+    min_island_s: float = 0.28,
     max_island_s: float = 5.0,
-    rms_ratio: float = 0.12,
-    abs_rms_floor: float = 0.0025,
-    merge_gap_s: float = 0.35,
+    rms_ratio: float = 0.10,
+    abs_rms_floor: float = 0.0020,
+    merge_gap_s: float = 0.30,
 ) -> list[VadSegment]:
     """
     Scan silence gaps for short energy islands relative to existing speech RMS.
 
-    Conservative: only mid-length gaps (audience-answer scale), require both
-    absolute and relative RMS floors.
+    Tuned for classroom short answers (JEDM / noisy-classroom studies: short
+    student turns drive miss rate). Still requires absolute + relative RMS floors.
     """
     if sample_rate != SAMPLE_RATE_HZ:
         raise ValueError(f"expected {SAMPLE_RATE_HZ} Hz")

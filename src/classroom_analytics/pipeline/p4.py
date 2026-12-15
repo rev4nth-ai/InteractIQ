@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import platform
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -19,6 +20,7 @@ from classroom_analytics.pipeline.metrics import (
     compute_metrics,
 )
 from classroom_analytics.pipeline.questions import Question, detect_questions
+from classroom_analytics.pipeline.speaker_ids import mentor_id_map, remap_role_map
 from classroom_analytics.pipeline.teacher import TeacherDecision
 from classroom_analytics.pipeline.timeline import SpeakerSegment, speaker_totals
 from classroom_analytics.pipeline.vad import VadSegment
@@ -61,32 +63,64 @@ def run_p4(
     pipeline_wall_s: float | None = None,
     stage_timings_s: dict[str, Any] | None = None,
     question_method: str = "text",
+    run_cpu: str | None = None,
+    run_ram_gb: float | None = None,
+    mentor_speaker_ids: bool = True,
+    teacher_talk_override_s: float | None = None,
+    waveform: Any | None = None,
+    sample_rate: int | None = None,
 ) -> P4Artifacts:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     role_map = dict(role_decision.role_map)
     teacher_id = role_decision.teacher_speaker_id
+    segs = list(segments)
+
+    # Hybrid ASR coverage: fill brief same-speaker gaps and cover words that
+    # fell in silence (classroom miss-rate reduction; no forbidden diarizers).
+    if words:
+        from classroom_analytics.pipeline.resegmentation import refine_timeline_with_asr
+
+        segs = refine_timeline_with_asr(segs, words, duration_s=duration_s)
+
+    if mentor_speaker_ids:
+        id_map = mentor_id_map(role_map, segs, teacher_speaker_id=teacher_id)
+        segs = [
+            SpeakerSegment(
+                speaker_id=id_map.get(s.speaker_id, s.speaker_id),
+                start_s=s.start_s,
+                end_s=s.end_s,
+            )
+            for s in segs
+        ]
+        role_map = remap_role_map(role_map, id_map)
+        teacher_id = id_map.get(teacher_id, "T")
 
     assigned = assign_words(
         words or [],
-        segments,
+        segs,
         role_map,
         teacher_id=teacher_id,
     )
-    questions = detect_questions(assigned, method=question_method)
+    questions = detect_questions(
+        assigned,
+        method=question_method,
+        waveform=waveform,
+        sample_rate=sample_rate,
+    )
     metrics = compute_metrics(
-        segments,
+        segs,
         role_map,
         questions,
         duration_s=duration_s,
         vad_segments=vad_segments,
     )
     timeline = build_role_timeline(
-        segments, role_map, duration_s=duration_s, vad_segments=vad_segments
+        segs, role_map, duration_s=duration_s, vad_segments=vad_segments
     )
 
-    totals = speaker_totals(segments)
+    totals = speaker_totals(segs)
     speakers = [
         {
             "speaker_id": spk,
@@ -96,7 +130,6 @@ def run_p4(
         for spk in sorted(role_map.keys())
     ]
 
-    # Example questions: prefer mix of teacher + student
     example_ids = _pick_example_questions(questions)
 
     try:
@@ -105,8 +138,39 @@ def run_p4(
     except Exception:
         created = datetime.now(timezone.utc).isoformat()
 
+    metrics_dict = metrics.to_dict()
+    if teacher_talk_override_s is not None:
+        # Teacher-first: keep talk-time independent of student clustering.
+        override = round(float(teacher_talk_override_s), 3)
+        metrics_dict["teacher_talk_s"] = override
+        metrics_dict["teacher_talk_s_from_segments"] = metrics.teacher_talk_s
+        metrics_dict["teacher_talk_s_independent"] = override
+        if duration_s > 0:
+            metrics_dict["teacher_talk_pct"] = round(100.0 * override / duration_s, 3)
+    # Mentor scoring aliases (keep legacy keys too).
+    metrics_dict["teacher_questions"] = metrics.questions_teacher
+    metrics_dict["student_questions"] = metrics.questions_student
+    metrics_dict["num_students"] = metrics.num_distinct_students
+    metrics_dict["longest_teacher_stretch_s"] = metrics.longest_uninterrupted_teacher_s
+    metrics_dict["avg_wait_time_s"] = metrics.wait_time_avg_s
+
+    rtf_val = (
+        float(pipeline_realtime_factor)
+        if pipeline_realtime_factor is not None
+        else (float(realtime_factor) if realtime_factor is not None else 0.0)
+    )
+    if run_cpu is None:
+        run_cpu = platform.processor() or platform.machine() or "cpu"
+    if run_ram_gb is None:
+        try:
+            import psutil
+
+            run_ram_gb = round(psutil.virtual_memory().total / (1024**3), 2)
+        except Exception:
+            run_ram_gb = 0.0
+
     result: dict[str, Any] = {
-        "$schema_comment": "PROVISIONAL — pending mentor approval — BEA-473",
+        "$schema_comment": "PROVISIONAL — mentor field aliases + T/S* IDs — BEA-473",
         "schema_version": "0.1.0-provisional",
         "meta": {
             "recording_id": recording_id,
@@ -126,17 +190,23 @@ def run_p4(
                 "speaker_count": speaker_count_method,
                 "clustering": clustering_method,
                 "teacher_rule": role_decision.rule,
-                "question_method": "text",
+                "teacher_confidence": round(float(role_decision.confidence), 4),
+                "teacher_uncertain": bool(float(role_decision.confidence) < 0.6),
+                "question_method": question_method,
             },
-            # P1-only RTF (historical field). Prefer pipeline_realtime_factor for E2E.
             "realtime_factor": realtime_factor if realtime_factor is not None else 0.0,
             "pipeline_realtime_factor": pipeline_realtime_factor,
             "pipeline_wall_s": pipeline_wall_s,
             "stage_timings_s": stage_timings_s or {},
             "privacy": {"audio_exported": False, "labels_only": True},
         },
+        "run": {
+            "rtf": round(rtf_val, 4),
+            "cpu": run_cpu,
+            "ram_gb": float(run_ram_gb),
+        },
         "speakers": speakers,
-        "metrics": metrics.to_dict(),
+        "metrics": metrics_dict,
         "timeline": timeline,
         "words": [_word_json(w) for w in assigned],
         "questions": [q.to_dict() for q in questions],
@@ -159,7 +229,7 @@ def run_p4(
         "num_boundary_words": sum(1 for w in assigned if w.boundary),
         "num_unknown_words": sum(1 for w in assigned if w.speaker_id == "UNKNOWN"),
         "num_questions": len(questions),
-        "metrics": metrics.to_dict(),
+        "metrics": metrics_dict,
         "artifacts": {"result": art.result_path.name},
     }
     art.summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
@@ -173,7 +243,6 @@ def _word_json(w: AssignedWord) -> dict[str, Any]:
         "end_s": round(w.end_s, 3),
         "language": w.language,
         "speaker_id": w.speaker_id,
-        # Preserve UNKNOWN assignments as role "unknown" (not coerced to student).
         "role": w.role
         if w.role in {"teacher", "student", "unknown"}
         else ("unknown" if w.speaker_id == "UNKNOWN" else "student"),

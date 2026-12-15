@@ -59,7 +59,20 @@ pretrained_models/
 # Pipeline run dumps (may contain absolute paths / large artifacts)
 outputs/
 runs/
+results/
 *.rtf.json
+
+# Local benchmarks / audits / OER-YouTube scratch (audio + run JSON; keep out of Git)
+evaluation/
+reports/phase12/
+# Heavy / regenerated experiment dumps under reports (keep curated *.md if already tracked)
+reports/**/*_raw.json
+reports/**/*_profile*.json
+reports/**/*benchmark*.json
+reports/**/*benchmark*.csv
+
+# Scratch plan notes (optional local-only)
+PHASE12_PLAN.md
 
 # Temp / scratch from local tooling
 deliverables_tmp_cli_help.txt
@@ -73,9 +86,12 @@ deliverables/assets/narration/
 tmp/
 temp/
 *.tmp
+agent-tools/
+*.webm
 
 # Notebooks checkpoints
 .ipynb_checkpoints/
 
 # Note: keep trackable — deliverables/documentation/ (PDF, DOCX, MD, charts, screenshots)
 # Large films (*.mp4) and audio (*.wav/*.mp3) are ignored above.
+# Source, tests/, scripts/, labels/, and curated reports/*.md stay versioned.

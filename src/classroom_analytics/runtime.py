@@ -8,9 +8,12 @@ from typing import Any
 
 def recommended_cpu_threads(asr_mode: str | None = None) -> int:
     """
-    Phase 9 measured defaults on a 16-logical CPU laptop:
-    - full_file Nano: 4 threads best
-    - per_segment Nano: 8 threads modestly better
+    CPU thread recommendation for this project's offline laptop profile.
+
+    P1–P4 audit:
+    - 90s Nano single-pass crop preferred 8 threads, but full ~270s e2e with
+      8 threads during ASR was slower than the threads=4 baseline under load.
+    - Keep ASR (full_file) at 4 threads; use 8 for per_segment / embedding.
     """
     logical = os.cpu_count() or 2
     if asr_mode == "per_segment":
