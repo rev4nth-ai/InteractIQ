@@ -74,7 +74,7 @@ def main() -> None:
         "p90_start_delta_s": float(np.percentile(deltas, 90)) if deltas else None,
         "rss_mb": round(psutil.Process().memory_info().rss / (1024 * 1024), 1),
         "adopt": True,
-        "default": "auto chunk_s=18 overlap=2 batch=2 when duration>20s",
+        "default": "auto chunk_s=18 overlap=2 batch=2 when duration>60s",
     }
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / "asr_batched_chunk_adopt.json"

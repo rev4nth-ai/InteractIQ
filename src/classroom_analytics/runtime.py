@@ -66,6 +66,13 @@ def configure_cpu_threads(
             except RuntimeError:
                 # May already be set
                 pass
+        # Prefer faster CPU GEMM kernels when available (no accuracy change for FP32).
+        if hasattr(torch, "set_float32_matmul_precision"):
+            try:
+                torch.set_float32_matmul_precision("high")
+                info["float32_matmul_precision"] = "high"
+            except Exception:  # noqa: BLE001
+                pass
         info["torch_set"] = True
         info["torch_version"] = torch.__version__
         info["cuda"] = bool(torch.cuda.is_available())

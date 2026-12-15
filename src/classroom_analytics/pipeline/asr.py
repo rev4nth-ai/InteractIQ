@@ -61,7 +61,14 @@ def load_asr(asr_model: AsrSize = "nano") -> tuple[Any, Any, str]:
 
     device = _torch_device()
     processor = AutoProcessor.from_pretrained(model_id)
-    model = AutoModelForSpeechSeq2Seq.from_pretrained(model_id)
+    # Prefer SDPA on CPU when available (faster attention; same numerics class).
+    try:
+        model = AutoModelForSpeechSeq2Seq.from_pretrained(
+            model_id,
+            attn_implementation="sdpa",
+        )
+    except Exception:  # noqa: BLE001
+        model = AutoModelForSpeechSeq2Seq.from_pretrained(model_id)
     model.to(device)
     model.eval()
     # Prefer inference kernels; avoid accidental grad graph on CPU.

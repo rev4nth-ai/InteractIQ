@@ -238,10 +238,13 @@ def analyze(
 
         if preload_models:
             preload_t0 = _time.perf_counter()
-            from classroom_analytics.pipeline.embeddings import load_ecapa
+            # Defer ECAPA load until after ASR so Nano generate is not
+            # memory-contending with the embedding encoder (~0.5–1GB).
+            if skip_asr:
+                from classroom_analytics.pipeline.embeddings import load_ecapa
 
-            load_ecapa()
-            if not skip_asr:
+                load_ecapa()
+            else:
                 from classroom_analytics.pipeline.asr import load_asr, warmup_asr
 
                 load_asr(asr_model)  # type: ignore[arg-type]
@@ -249,7 +252,7 @@ def analyze(
                 warmup_asr(asr_model)  # type: ignore[arg-type]
             console.print(
                 f"[dim]Preloaded models in {_time.perf_counter() - preload_t0:.1f}s "
-                f"(excluded from stage RTF)[/dim]"
+                f"(excluded from stage RTF; ECAPA deferred until P2)[/dim]"
             )
 
         pipeline_t0 = _time.perf_counter()
@@ -327,6 +330,9 @@ def analyze(
             reset_asr_cache()
         # Embedding benefits from more threads than Nano full_file generate.
         configure_cpu_threads(cpu_threads if cpu_threads is not None else 8)
+        from classroom_analytics.pipeline.embeddings import load_ecapa
+
+        load_ecapa()
 
         console.print(
             f"[bold]P2[/bold] ECAPA + own clustering "
@@ -549,12 +555,18 @@ def analyze(
         t4.add_row("result.json", str(p4.result_path))
         t4.add_row("words", str(len(p4.assigned_words)))
         t4.add_row("questions", str(len(p4.questions)))
+        # Prefer result.json metrics (includes teacher-first talk-time override).
+        display_metrics = p4.result.get("metrics") or {}
         t4.add_row(
             "talk %",
-            f"T={p4.metrics.teacher_talk_pct} S={p4.metrics.student_talk_pct} "
-            f"sil={p4.metrics.silence_pct}",
+            f"T={display_metrics.get('teacher_talk_pct', p4.metrics.teacher_talk_pct)} "
+            f"S={display_metrics.get('student_talk_pct', p4.metrics.student_talk_pct)} "
+            f"sil={display_metrics.get('silence_pct', p4.metrics.silence_pct)}",
         )
-        t4.add_row("wait_avg_s", str(p4.metrics.wait_time_avg_s))
+        t4.add_row(
+            "wait_avg_s",
+            str(display_metrics.get("avg_wait_time_s", p4.metrics.wait_time_avg_s)),
+        )
         console.print(t4)
 
         console.print("[bold]P5[/bold] one-page report (Markdown + HTML)")
