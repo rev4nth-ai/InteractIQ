@@ -1,0 +1,11 @@
+# Copy to /etc/cloudflared/config.yml after creating a named tunnel.
+# Replace TUNNEL_ID and HOSTNAME with values from the project owner's Cloudflare account.
+# Do not put this credentials file in Git.
+tunnel: TUNNEL_ID
+credentials-file: /etc/cloudflared/TUNNEL_ID.json
+ingress:
+  - hostname: HOSTNAME
+    service: http://127.0.0.1:8000
+    originRequest:
+      noTLSVerify: false
+  - service: http_status:404

@@ -143,6 +143,62 @@ def fill_same_speaker_gaps(
     return out
 
 
+def absorb_sandwiched_islands(
+    segments: list[SpeakerSegment],
+    *,
+    max_island_s: float = 0.80,
+    max_gap_s: float = 0.05,
+    words: list[Word] | None = None,
+) -> list[SpeakerSegment]:
+    """
+    Rejoin a short speaker island only when the same speaker is on both sides.
+
+    Overlapping embedding windows can flip about one hop of frames and split a
+    single utterance into teacher/student/teacher fragments. A genuine speaker
+    change is left alone when the neighboring speakers differ, or when the
+    island is longer than one hop.
+    """
+    if len(segments) < 3:
+        return list(segments)
+    ordered = sorted(segments, key=lambda s: s.start_s)
+    changed = True
+    while changed:
+        changed = False
+        out: list[SpeakerSegment] = [ordered[0]]
+        i = 1
+        while i < len(ordered):
+            island = ordered[i]
+            prev = out[-1]
+            nxt = ordered[i + 1] if i + 1 < len(ordered) else None
+            island_s = island.end_s - island.start_s
+            island_has_words = bool(words) and any(
+                island.start_s <= 0.5 * (word.start_s + word.end_s) < island.end_s
+                for word in words or []
+            )
+            if (
+                nxt is not None
+                and island_s <= max_island_s
+                and not island_has_words
+                and prev.speaker_id == nxt.speaker_id
+                and island.speaker_id != prev.speaker_id
+                and "OVERLAP" not in {prev.speaker_id, island.speaker_id, nxt.speaker_id}
+                and island.start_s - prev.end_s <= max_gap_s
+                and nxt.start_s - island.end_s <= max_gap_s
+            ):
+                out[-1] = SpeakerSegment(
+                    speaker_id=prev.speaker_id,
+                    start_s=prev.start_s,
+                    end_s=nxt.end_s,
+                )
+                i += 2
+                changed = True
+                continue
+            out.append(island)
+            i += 1
+        ordered = out
+    return ordered
+
+
 def refine_timeline_with_asr(
     segments: list[SpeakerSegment],
     words: list[Word] | None,
@@ -151,11 +207,13 @@ def refine_timeline_with_asr(
 ) -> list[SpeakerSegment]:
     """Apply classroom-oriented ASR hybrid refinements to an embedding timeline."""
     out = fill_same_speaker_gaps(segments, max_gap_s=0.35)
+    out = absorb_sandwiched_islands(out, words=words)
     if words:
         out = cover_asr_words_on_timeline(
             out, words, max_gap_s=0.45, pad_s=0.06, duration_s=duration_s
         )
         out = fill_same_speaker_gaps(out, max_gap_s=0.3)
+        out = absorb_sandwiched_islands(out, words=words)
     # Keep totals positive / sane
     _ = speaker_totals(out)
     return out

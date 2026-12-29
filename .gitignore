@@ -22,6 +22,11 @@ htmlcov/
 .env
 .env.*
 !.env.example
+!**/.env.example
+.cloudflared/
+**/cloudflared/*.json
+deploy/*.json
+*.pem
 .idea/
 .vscode/
 *.swp
@@ -51,6 +56,8 @@ data/audio/
 # Model caches / downloads (offline cache stays local)
 .cache/
 models/
+# This small face model is part of the source code.
+!src/classroom_analytics/pipeline/models/
 **/huggingface/
 **/torch/hub/
 speechbrain_cache/
@@ -73,6 +80,18 @@ reports/**/*benchmark*.csv
 
 # Scratch plan notes (optional local-only)
 PHASE12_PLAN.md
+
+# Frontend build artifacts
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Private class-session recordings and API job state (never commit audio)
+data/sessions/
+data/audit/
+data/*.db
+data/classrooms.json
+interactiq.db
 
 # Temp / scratch from local tooling
 deliverables_tmp_cli_help.txt

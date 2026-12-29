@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from classroom_analytics.pipeline.timeline import SpeakerSegment, speaker_totals
+from classroom_analytics.pipeline.timeline import OVERLAP_SPEAKER_ID, SpeakerSegment, speaker_totals
 
 
 def mentor_id_map(
@@ -38,6 +38,9 @@ def mentor_id_map(
     students.sort(key=lambda s: (-totals.get(s, 0.0), s))
     for i, spk in enumerate(students, start=1):
         mapping[spk] = f"S{i}"
+
+    if OVERLAP_SPEAKER_ID in role_map or any(seg.speaker_id == OVERLAP_SPEAKER_ID for seg in segments):
+        mapping[OVERLAP_SPEAKER_ID] = OVERLAP_SPEAKER_ID
 
     # Any remaining roles (e.g. unassigned)
     rest = [spk for spk in role_map if spk not in mapping]

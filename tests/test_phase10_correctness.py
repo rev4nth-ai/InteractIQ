@@ -114,10 +114,11 @@ def test_mcs_absorbs_high_sim_fragment() -> None:
 def test_mcs_absorbs_pure_noise_short() -> None:
     dim = 8
     main = l2_normalize(np.ones((30, dim)))
-    noise = l2_normalize(-np.ones((2, dim)))
+    # Short windows pointing in unrelated directions are treated as noise.
+    noise = l2_normalize(np.eye(6, dim, 1))
     x = np.vstack([main, noise])
-    labels = np.array([0] * 30 + [1] * 2, dtype=np.int64)
-    durs = np.array([1.5] * 30 + [1.0, 1.0])  # 2 s noise
+    labels = np.array([0] * 30 + [1] * 6, dtype=np.int64)
+    durs = np.array([1.5] * 30 + [0.5] * 6)  # short incoherent noise
     out = absorb_small_clusters(
         x,
         labels,

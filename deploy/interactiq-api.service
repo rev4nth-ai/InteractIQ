@@ -1,0 +1,27 @@
+[Unit]
+Description=InteractIQ FastAPI
+After=network.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/interactiq/app
+Environment=PYTHONPATH=/home/ubuntu/interactiq/web/src
+Environment=INTERACTIQ_DATA_DIR=/home/ubuntu/interactiq-data/sessions
+Environment=INTERACTIQ_FRONTEND_DIST=/home/ubuntu/interactiq/web/frontend/dist
+Environment=INTERACTIQ_API_HOST=127.0.0.1
+Environment=INTERACTIQ_API_PORT=8000
+Environment=INTERACTIQ_ASR_MODEL=nano
+# Required. Without it the API must not start, because it would run without login.
+Environment=INTERACTIQ_REQUIRE_AUTH=1
+EnvironmentFile=/home/ubuntu/interactiq/api.env
+ExecStart=/home/ubuntu/interactiq/.venv/bin/interactiq-api
+Restart=always
+RestartSec=3
+TimeoutStopSec=30
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

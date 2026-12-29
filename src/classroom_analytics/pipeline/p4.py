@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import platform
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -24,7 +24,7 @@ from classroom_analytics.pipeline.speaker_ids import mentor_id_map, remap_role_m
 from classroom_analytics.pipeline.teacher import TeacherDecision
 from classroom_analytics.pipeline.timeline import SpeakerSegment, speaker_totals
 from classroom_analytics.pipeline.vad import VadSegment
-from classroom_analytics.pipeline.word_assign import AssignedWord, assign_words
+from classroom_analytics.pipeline.word_assign import AssignedWord, assign_words, keep_sentences_together, voices_without_speech
 
 
 @dataclass
@@ -103,6 +103,10 @@ def run_p4(
         role_map,
         teacher_id=teacher_id,
     )
+    assigned, segs, words_moved = keep_sentences_together(assigned, segs)
+    for voice in voices_without_speech(assigned, segs, role_map):
+        role_map = {**role_map, voice: "unassigned"}
+        assigned = [replace(w, role="unassigned") if w.speaker_id == voice else w for w in assigned]
     questions = detect_questions(
         assigned,
         method=question_method,
@@ -115,6 +119,7 @@ def run_p4(
         questions,
         duration_s=duration_s,
         vad_segments=vad_segments,
+        words=[(w.start_s, w.end_s, w.speaker_id) for w in assigned],
     )
     timeline = build_role_timeline(
         segs, role_map, duration_s=duration_s, vad_segments=vad_segments
@@ -124,10 +129,11 @@ def run_p4(
     speakers = [
         {
             "speaker_id": spk,
-            "role": role_map.get(spk, "student"),
+            "role": role_map.get(spk, "unknown"),
             "total_speech_s": round(totals.get(spk, 0.0), 3),
         }
         for spk in sorted(role_map.keys())
+        if spk != "OVERLAP"
     ]
 
     example_ids = _pick_example_questions(questions)
@@ -140,19 +146,17 @@ def run_p4(
 
     metrics_dict = metrics.to_dict()
     if teacher_talk_override_s is not None:
-        # Teacher-first: keep talk-time independent of student clustering.
-        override = round(float(teacher_talk_override_s), 3)
-        metrics_dict["teacher_talk_s"] = override
-        metrics_dict["teacher_talk_s_from_segments"] = metrics.teacher_talk_s
-        metrics_dict["teacher_talk_s_independent"] = override
-        if duration_s > 0:
-            metrics_dict["teacher_talk_pct"] = round(100.0 * override / duration_s, 3)
+        # The length of all teacher windows together. Windows reach over the edges of a turn,
+        # so this is a little too long. It is kept for diagnosis only; every shown figure
+        # comes from the timeline, and the parts add up.
+        metrics_dict["teacher_talk_s_independent"] = round(float(teacher_talk_override_s), 3)
     # Mentor scoring aliases (keep legacy keys too).
     metrics_dict["teacher_questions"] = metrics.questions_teacher
     metrics_dict["student_questions"] = metrics.questions_student
     metrics_dict["num_students"] = metrics.num_distinct_students
     metrics_dict["longest_teacher_stretch_s"] = metrics.longest_uninterrupted_teacher_s
     metrics_dict["avg_wait_time_s"] = metrics.wait_time_avg_s
+    metrics_dict["uncertain_s"] = metrics.uncertain_s
 
     rtf_val = (
         float(pipeline_realtime_factor)
@@ -190,9 +194,11 @@ def run_p4(
                 "speaker_count": speaker_count_method,
                 "clustering": clustering_method,
                 "teacher_rule": role_decision.rule,
-                "teacher_confidence": round(float(role_decision.confidence), 4),
-                "teacher_uncertain": bool(float(role_decision.confidence) < 0.6),
+                "teacher_confidence": None if role_decision.confidence is None else round(float(role_decision.confidence), 4),
+                "teacher_uncertain": None if role_decision.confidence is None else bool(float(role_decision.confidence) < 0.5),
+                "words_moved_to_their_sentence": words_moved,
                 "question_method": question_method,
+                "speaker_count_uncertain": False,
             },
             "realtime_factor": realtime_factor if realtime_factor is not None else 0.0,
             "pipeline_realtime_factor": pipeline_realtime_factor,
@@ -212,6 +218,22 @@ def run_p4(
         "questions": [q.to_dict() for q in questions],
         "report_examples": {"example_questions": example_ids},
     }
+    from classroom_analytics.pipeline.participation import build_participation
+
+    result["participation"] = build_participation(result)
+    speakers_path = out_dir / "speakers.json"
+    if speakers_path.is_file():
+        try:
+            speakers_doc = json.loads(speakers_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            speakers_doc = {}
+        result["meta"]["methods"]["speaker_count_uncertain"] = bool(
+            speakers_doc.get("speaker_count_uncertain")
+        )
+        if speakers_doc.get("cluster_quality"):
+            result["cluster_quality"] = speakers_doc.get("cluster_quality")
+        if speakers_doc.get("embedding_quality"):
+            result["embedding_quality"] = speakers_doc.get("embedding_quality")
 
     art = P4Artifacts(
         recording_id=recording_id,
@@ -243,14 +265,12 @@ def _word_json(w: AssignedWord) -> dict[str, Any]:
         "end_s": round(w.end_s, 3),
         "language": w.language,
         "speaker_id": w.speaker_id,
-        "role": w.role
-        if w.role in {"teacher", "student", "unknown"}
-        else ("unknown" if w.speaker_id == "UNKNOWN" else "student"),
+        "role": w.role if w.role in {"teacher", "student", "unassigned", "unknown"} else "unknown",
         "boundary": w.boundary,
+        "assignment_rule": w.assignment_rule,
     }
     if w.boundary and w.overlap_speakers:
         d["overlap_speakers"] = w.overlap_speakers
-        d["assignment_rule"] = w.assignment_rule
     return d
 
 

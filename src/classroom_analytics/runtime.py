@@ -3,7 +3,26 @@
 from __future__ import annotations
 
 import os
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
+
+
+@lru_cache(maxsize=1)
+def has_fast_bfloat16() -> bool:
+    """
+    True on processors with AMX matrix units (Intel Xeon from 2023, for example EC2 m7i).
+
+    There the voice embeddings take 41 ms instead of 238 ms per window and differ by less
+    than 0.01%. Other processors would only imitate the format, slowly.
+    """
+    setting = os.environ.get("INTERACTIQ_BFLOAT16", "").strip()
+    if setting in {"0", "1"}:
+        return setting == "1"
+    try:
+        return "amx_bf16" in Path("/proc/cpuinfo").read_text(encoding="ascii", errors="ignore")
+    except OSError:
+        return False
 
 
 def recommended_cpu_threads(asr_mode: str | None = None) -> int:
@@ -34,7 +53,7 @@ def configure_cpu_threads(
     """
     logical = os.cpu_count() or 2
     if num_threads is not None:
-        n = max(1, int(num_threads))
+        n = max(1, min(int(num_threads), logical))
     else:
         n = recommended_cpu_threads(asr_mode)
 

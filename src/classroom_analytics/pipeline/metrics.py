@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 
 from classroom_analytics.pipeline.questions import Question
 from classroom_analytics.pipeline.timeline import SpeakerSegment, speaker_totals
+from classroom_analytics.pipeline.turns import find_reply, is_counted_question, speaking_spans
 from classroom_analytics.pipeline.vad import VadSegment
 
 
@@ -23,6 +25,7 @@ class ClassroomMetrics:
     longest_uninterrupted_teacher_s: float
     wait_time_avg_s: float | None
     teacher_questions_unanswered: int
+    uncertain_s: float = 0.0
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -76,39 +79,29 @@ def compute_wait_times(
     questions: list[Question],
     segments: list[SpeakerSegment],
     role_map: dict[str, str],
+    words: Iterable[tuple[float, float, str | None]] = (),
 ) -> tuple[float | None, int, list[float]]:
     """
-    For each teacher question, wait until next student speech.
-    Unanswered if next speech is teacher again or EOS before any student.
-    """
-    student_ids = {spk for spk, role in role_map.items() if role == "student"}
-    teacher_ids = {spk for spk, role in role_map.items() if role == "teacher"}
-    ordered = sorted(segments, key=lambda s: s.start_s)
+    Average wait before a student replies, and how many questions got no reply.
 
+    Both use ``find_reply``, the same rule as the participation section. ``words`` are
+    ``(start_s, end_s, speaker_id)``.
+    """
+
+    def spoken(rows: Iterable[tuple[float, float, str | None]]) -> list[tuple[float, float, str, str | None]]:
+        return [(start, end, role_map.get(str(voice), "unknown"), voice) for start, end, voice in rows]
+
+    spans = speaking_spans(spoken((s.start_s, s.end_s, s.speaker_id) for s in segments), spoken(words))
     waits: list[float] = []
     unanswered = 0
     for q in questions:
-        if q.asker_role != "teacher":
+        if q.asker_role != "teacher" or not is_counted_question(q.question_type):
             continue
-        t_end = q.end_s
-        # next speech after t_end
-        next_seg = None
-        for seg in ordered:
-            if seg.start_s > t_end:
-                next_seg = seg
-                break
-        if next_seg is None:
-            unanswered += 1
-            continue
-        if next_seg.speaker_id in student_ids or role_map.get(next_seg.speaker_id) == "student":
-            waits.append(next_seg.start_s - t_end)
-        elif next_seg.speaker_id in teacher_ids:
-            unanswered += 1
-        else:
-            unanswered += 1
-
-    avg = sum(waits) / len(waits) if waits else None
-    return avg, unanswered, waits
+        reply, wait = find_reply(q.end_s, spans)
+        unanswered += reply is None
+        if wait is not None:
+            waits.append(wait)
+    return (sum(waits) / len(waits) if waits else None), unanswered, waits
 
 
 def silence_from_vad(
@@ -127,8 +120,10 @@ def compute_metrics(
     *,
     duration_s: float,
     vad_segments: list[VadSegment] | None = None,
+    silence_s: float | None = None,
     min_student_s: float = 3.0,
     gap_tol_s: float = 0.5,
+    words: Iterable[tuple[float, float, str | None]] = (),
 ) -> ClassroomMetrics:
     segs = _clip_overlap_merge(segments)
     totals = speaker_totals(segs)
@@ -138,22 +133,30 @@ def compute_metrics(
     student_s = sum(
         dur for spk, dur in totals.items() if role_map.get(spk) == "student"
     )
+    uncertain_s = sum(
+        dur
+        for spk, dur in totals.items()
+        if spk == "OVERLAP" or role_map.get(spk) in {"unknown", "unassigned"}
+    )
 
-    if vad_segments is not None:
+    if silence_s is not None:
+        silence_s = max(0.0, min(float(silence_s), duration_s))
+    elif vad_segments is not None:
         silence_s = silence_from_vad(vad_segments, duration_s)
     else:
-        speech_s = teacher_s + student_s
-        silence_s = max(0.0, duration_s - speech_s)
+        silence_s = max(0.0, duration_s - teacher_s - student_s - uncertain_s)
 
     # Re-normalize percentages to sum ~100 using duration
     dur = duration_s if duration_s > 0 else 1.0
-    # If speech+silence drift, keep silence from VAD and scale talk into remaining
+    # Silence comes from speech detection. The other parts share what is left, and speech
+    # that no speaker window covers is unassigned, so the parts always add up.
     talk_budget = max(0.0, dur - silence_s)
-    talk = teacher_s + student_s
-    if talk > talk_budget > 0 and talk > 0:
+    talk = teacher_s + student_s + uncertain_s
+    if talk > talk_budget > 0:
         scale = talk_budget / talk
         teacher_s *= scale
         student_s *= scale
+    uncertain_s = max(0.0, talk_budget - teacher_s - student_s)
 
     teacher_pct = 100.0 * teacher_s / dur
     student_pct = 100.0 * student_s / dur
@@ -165,15 +168,16 @@ def compute_metrics(
         if role == "student" and totals.get(spk, 0.0) >= min_student_s
     )
 
-    q_t = sum(1 for q in questions if q.asker_role == "teacher")
-    q_s = sum(1 for q in questions if q.asker_role == "student")
+    counted = [q for q in questions if is_counted_question(q.question_type)]
+    q_t = sum(1 for q in counted if q.asker_role == "teacher")
+    q_s = sum(1 for q in counted if q.asker_role == "student")
 
     longest = (
         longest_teacher_stretch(segs, teacher_id, gap_tol_s=gap_tol_s)
         if teacher_id
         else 0.0
     )
-    wait_avg, unanswered, _ = compute_wait_times(questions, segs, role_map)
+    wait_avg, unanswered, _ = compute_wait_times(questions, segs, role_map, words)
 
     return ClassroomMetrics(
         teacher_talk_pct=round(teacher_pct, 3),
@@ -188,6 +192,7 @@ def compute_metrics(
         longest_uninterrupted_teacher_s=round(longest, 3),
         wait_time_avg_s=None if wait_avg is None else round(wait_avg, 3),
         teacher_questions_unanswered=int(unanswered),
+        uncertain_s=round(float(uncertain_s), 3),
     )
 
 
@@ -212,9 +217,12 @@ def build_role_timeline(
                     "role": "silence",
                 }
             )
-        role = role_map.get(seg.speaker_id, "student")
-        if role not in {"teacher", "student", "unassigned"}:
-            role = "student"
+        if seg.speaker_id == "OVERLAP":
+            role = "unknown"
+        else:
+            role = role_map.get(seg.speaker_id, "unknown")
+            if role not in {"teacher", "student", "unassigned", "unknown"}:
+                role = "unknown"
         rows.append(
             {
                 "start_s": round(seg.start_s, 3),

@@ -16,7 +16,6 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 import numpy as np
-import torch
 
 from classroom_analytics.constants import SAMPLE_RATE_HZ
 
@@ -43,6 +42,8 @@ def _load_silero():
     global _silero_model, _silero_get_speech_timestamps
     if _silero_model is not None and _silero_get_speech_timestamps is not None:
         return _silero_model, _silero_get_speech_timestamps
+
+    import torch  # heavy, and not needed to read a stored report
 
     model, utils = torch.hub.load(
         repo_or_dir="snakers4/silero-vad",
@@ -75,6 +76,8 @@ def run_vad(
     """
     if sample_rate != SAMPLE_RATE_HZ:
         raise ValueError(f"Silero path expects {SAMPLE_RATE_HZ} Hz, got {sample_rate}")
+
+    import torch
 
     wav = torch.from_numpy(np.ascontiguousarray(waveform, dtype=np.float32))
     model, get_speech_timestamps = _load_silero()

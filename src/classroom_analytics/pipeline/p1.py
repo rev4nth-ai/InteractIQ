@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from classroom_analytics.audio import AudioData, load_wav
-from classroom_analytics.pipeline.asr import AsrResult, AsrSize, Word, transcribe_waveform
+from classroom_analytics.pipeline.asr import AsrResult, AsrSize, Word, recover_skipped_speech, transcribe_waveform
 from classroom_analytics.pipeline.vad import VadSegment, run_vad, segments_to_jsonable
 
 AsrMode = Literal["full_file", "per_segment", "auto"]
@@ -113,6 +113,12 @@ def run_p1(
             asr_model=asr_model,
             language=language,
         )
+    recovered: list[Word] = []
+    if effective_mode != "per_segment":
+        recovered = recover_skipped_speech(
+            audio.waveform, [(s.start_s, s.end_s) for s in vad_segments], asr.words, asr_model=asr_model, language=language
+        )
+        asr.words = sorted([*asr.words, *recovered], key=lambda w: w.start_s)
     timings["asr_s"] = time.perf_counter() - t
 
     # Phase 11: recover quiet/audience speech Silero missed (ASR words + energy).
@@ -158,7 +164,7 @@ def run_p1(
         vad_pad_s=vad_pad_s,
         requested_asr_mode=asr_mode,
         recovery_stats=recovery_stats,
-        asr_chunking=asr_chunking,
+        asr_chunking={**asr_chunking, "skipped_words_recovered": len(recovered)},
     )
     return artifacts
 

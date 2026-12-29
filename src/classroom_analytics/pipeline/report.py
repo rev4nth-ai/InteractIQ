@@ -50,7 +50,7 @@ def _timeline_ascii(timeline: list[dict[str, Any]], *, width: int = 64) -> str:
         i1 = max(i0 + 1, int(b / duration * width))
         i0 = max(0, min(width - 1, i0))
         i1 = max(0, min(width, i1))
-        ch = {"teacher": "T", "student": "S", "silence": "."}.get(role, ".")
+        ch = {"teacher": "T", "student": "S", "silence": ".", "unknown": "?", "unassigned": "?"}.get(role, "?")
         for i in range(i0, i1):
             chars[i] = ch
     return "".join(chars)
@@ -64,6 +64,8 @@ def _timeline_html_bar(timeline: list[dict[str, Any]]) -> str:
         "teacher": "#2c6eac",
         "student": "#3d9a5f",
         "silence": "#d9d9d9",
+        "unknown": "#c9842a",
+        "unassigned": "#c9842a",
     }
     parts = [
         '<div class="timeline" role="img" aria-label="Talk-time timeline">'
@@ -131,7 +133,7 @@ def render_markdown(result: dict[str, Any]) -> str:
         "",
         "```text",
         bar,
-        "T = teacher · S = student · . = silence",
+        "T = teacher · S = student · ? = uncertain/overlap · . = silence",
         "```",
         "",
         "## Key metrics",
@@ -141,12 +143,61 @@ def render_markdown(result: dict[str, Any]) -> str:
         f"| Teacher talk | {metrics.get('teacher_talk_pct')}% ({_fmt_s(metrics.get('teacher_talk_s'))}) |",
         f"| Student talk | {metrics.get('student_talk_pct')}% ({_fmt_s(metrics.get('student_talk_s'))}) |",
         f"| Silence | {metrics.get('silence_pct')}% ({_fmt_s(metrics.get('silence_s'))}) |",
+        f"| Uncertain / overlap | {_fmt_s(metrics.get('uncertain_s'))} |",
         f"| Distinct students | {metrics.get('num_distinct_students')} |",
         f"| Teacher questions | {metrics.get('questions_teacher')} |",
         f"| Student questions | {metrics.get('questions_student')} |",
         f"| Longest teacher stretch | {_fmt_s(metrics.get('longest_uninterrupted_teacher_s'))} |",
         f"| Avg wait after teacher Q | {_fmt_s(metrics.get('wait_time_avg_s'))} |",
         f"| Unanswered teacher Qs | {metrics.get('teacher_questions_unanswered', 0)} |",
+        "",
+        "## Review notes",
+        "",
+        ]
+    )
+    participation = result.get("participation") or {}
+    recon = participation.get("duration_reconciliation") or {}
+    if recon:
+        lines.append(
+            f"- Duration check: accounted {recon.get('accounted_s')}s of {recon.get('recording_s')}s "
+            f"(delta {recon.get('delta_s')}s, tolerance {recon.get('tolerance_s')}s)."
+        )
+    speakers = result.get("speakers") or []
+    if any(float(speaker.get("total_speech_s") or 0) < 5 for speaker in speakers):
+        lines.append(
+            "- Review warning: at least one predicted speaker has less than 5 seconds of speech. "
+            "The speaker count may be unreliable."
+        )
+    if participation.get("uncertain_word_count"):
+        lines.append(
+            f"- Uncertain or overlapping words: {participation.get('uncertain_word_count')}."
+        )
+    if methods.get("speaker_count_uncertain"):
+        lines.append(
+            "- Review warning: automatic speaker-count selection was close to another K. "
+            "Treat the predicted speaker count as uncertain."
+        )
+    uncertain_rows = [
+        row for row in timeline if row.get("role") in {"unknown", "unassigned"} or row.get("speaker_id") == "OVERLAP"
+    ]
+    if uncertain_rows:
+        lines.append("- Transcript sections that need human review:")
+        for row in uncertain_rows[:12]:
+            lines.append(
+                f"  - {_fmt_ts(float(row.get('start_s') or 0))}–{_fmt_ts(float(row.get('end_s') or 0))} "
+                f"{row.get('speaker_id') or 'UNKNOWN'}"
+            )
+    lines.append("- Speaker roles are automated predictions and have not been human-verified.")
+    verification = result.get("human_verification") or {}
+    evaluation = result.get("evaluation") or {}
+    lines.append(f"- Human verification status: {verification.get('status') or 'unverified'}.")
+    if evaluation.get("available"):
+        der = ((evaluation.get("diarization") or {}).get("der"))
+        lines.append(f"- Ground-truth DER: {der}.")
+    else:
+        lines.append("- Ground-truth accuracy percentages are withheld until annotations are verified.")
+    lines.extend(
+        [
         "",
         "## Example questions",
         "",

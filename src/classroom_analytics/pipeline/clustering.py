@@ -26,6 +26,10 @@ from dataclasses import dataclass
 import numpy as np
 
 
+# Silhouette below this means the clusters are not clearly different voices.
+WEAK_SEPARATION = 0.20
+
+
 @dataclass(frozen=True)
 class ClusteringResult:
     labels: np.ndarray  # int64 shape (N,)
@@ -405,8 +409,14 @@ def absorb_small_clusters(
         emb = l2_normalize(x[mask].mean(axis=0, keepdims=True))[0]
         best = max(large, key=lambda L: float(emb @ cents[L]))
         best_sim = float(emb @ cents[best])
-        # Preserve genuine short-but-distinct speakers (e.g. brief student turns).
-        if best_sim >= absorb_min_cosine or mass[lab] <= noise_max_speech_s:
+        members = x[mask]
+        within = float(np.mean(members @ emb)) if members.shape[0] else 0.0
+        # A short cluster is treated as noise only when its windows do not agree
+        # with each other. A brief but coherent speaker is kept even below the
+        # old duration floor, so a real short turn is not absorbed just because
+        # it is short.
+        incoherent = members.shape[0] < 2 or within < 0.45
+        if best_sim >= absorb_min_cosine or (mass[lab] <= noise_max_speech_s and incoherent):
             labels[mask] = best
 
     # Compact to 0..k'-1
@@ -572,6 +582,148 @@ def _silhouette_supports_extra_speaker(
     return sil_next >= sil_k - max_gap
 
 
+def refine_assigned_clusters(
+    embeddings: np.ndarray,
+    labels: np.ndarray,
+    *,
+    min_margin: float = 0.04,
+    max_iter: int = 8,
+) -> tuple[np.ndarray, int]:
+    """
+    Reassign windows to the nearest full-set centroid when the margin is clear.
+
+    Auto clustering builds centroids from a subsample, then assigns every window.
+    After that assignment the full-set centroid can move, leaving some windows
+    closer to another speaker. This pass repairs those assignments. It does not
+    choose K and it does not move a window on a weak margin.
+    """
+    x = l2_normalize(embeddings)
+    labels = np.asarray(labels, dtype=np.int64).copy()
+    if labels.size == 0:
+        return labels, 0
+    flips_total = 0
+    for _ in range(max_iter):
+        uniq = sorted(set(int(v) for v in labels.tolist()))
+        if len(uniq) < 2:
+            break
+        cents = {
+            lab: l2_normalize(x[labels == lab].mean(axis=0, keepdims=True))[0]
+            for lab in uniq
+            if np.any(labels == lab)
+        }
+        updated = labels.copy()
+        flips = 0
+        for i in range(labels.shape[0]):
+            current = int(labels[i])
+            sims = {lab: float(x[i] @ cents[lab]) for lab in cents}
+            best = max(sims, key=sims.get)
+            if best != current and sims[best] - sims.get(current, -1.0) >= min_margin:
+                updated[i] = best
+                flips += 1
+        labels = updated
+        flips_total += flips
+        if flips == 0:
+            break
+    used = sorted(set(int(v) for v in labels.tolist()))
+    remap = {old: i for i, old in enumerate(used)}
+    labels = np.asarray([remap[int(v)] for v in labels], dtype=np.int64)
+    return labels, flips_total
+
+
+# Two halves of one person's voice stay alike, and two people's do not. Cosine similarity of
+# the halves in eight public lessons: one person 0.88 to 0.89 (0.70 with some students mixed
+# in), two or more people 0.08 to 0.46. Any limit from 0.45 to 0.55 gives nearly the same voices.
+SAME_VOICE = 0.55
+MIN_VOICE_WINDOWS = 8
+MIN_STEADINESS = 0.5
+REJOIN_VOICE = 0.75
+MOVE_MARGIN = 0.05
+
+
+def _best_halves(x: np.ndarray, *, seed: int = 0, tries: int = 8) -> np.ndarray | None:
+    """The clearest division of some windows into two groups."""
+    rng = np.random.default_rng(seed)
+    best: tuple[float, np.ndarray] | None = None
+    for attempt in range(tries):
+        a = int(np.argmin(x @ x[int(rng.integers(len(x)))]))
+        b = int(np.argmin(x @ x[a]))
+        labels, _ = spherical_kmeans(x, 2, init_centroids=np.stack([x[a], x[b]]), seed=attempt)
+        if len(set(labels.tolist())) == 2:
+            clear = float(silhouette_scores(x, labels))
+            if best is None or clear > best[0]:
+                best = (clear, labels)
+    return None if best is None else best[1]
+
+
+def _centre(x: np.ndarray) -> np.ndarray:
+    return l2_normalize(x.mean(axis=0, keepdims=True))[0]
+
+
+def _steadiness(starts_s: np.ndarray, halves: np.ndarray) -> float:
+    """
+    How rarely neighbouring windows change group, from 0 (as by chance) to 1 (never).
+
+    People speak in turns, so two real voices alternate slowly. Noise flickers.
+    """
+    near = np.diff(starts_s) <= 0.8
+    if not near.any():
+        return 1.0
+    kept = float((halves[1:] == halves[:-1])[near].mean())
+    share = float(halves.mean())
+    chance = share**2 + (1 - share) ** 2
+    return (kept - chance) / max(1e-9, 1 - chance)
+
+
+def split_mixed_voices(x: np.ndarray, labels: np.ndarray, starts_s: np.ndarray) -> np.ndarray:
+    """
+    Take apart groups that hold more than one person.
+
+    The silhouette score prefers "teacher against everyone else", so several students became
+    one voice, and that voice could outweigh the teacher. Each group is halved again and again
+    while its halves sound like different people. Halves of one person that end up in two
+    places are joined again.
+    """
+    waiting = [np.flatnonzero(labels == k) for k in sorted(set(labels.tolist()))]
+    voices: list[np.ndarray] = []
+    while waiting:
+        members = waiting.pop()
+        halves = _best_halves(x[members]) if len(members) >= 2 * MIN_VOICE_WINDOWS else None
+        if halves is not None and np.bincount(halves, minlength=2).min() >= MIN_VOICE_WINDOWS:
+            alike = float(_centre(x[members[halves == 0]]) @ _centre(x[members[halves == 1]]))
+            if alike < SAME_VOICE and _steadiness(starts_s[members], halves) >= MIN_STEADINESS:
+                waiting += [members[halves == 0], members[halves == 1]]
+                continue
+        voices.append(members)
+    while len(voices) > 1:
+        centres = np.stack([_centre(x[members]) for members in voices])
+        alike = centres @ centres.T
+        np.fill_diagonal(alike, -1.0)
+        a, b = sorted(int(i) for i in np.unravel_index(int(np.argmax(alike)), alike.shape))
+        if alike[a, b] < REJOIN_VOICE:
+            break
+        voices[a] = np.sort(np.concatenate([voices[a], voices.pop(b)]))
+    out = np.zeros(len(x), dtype=np.int64)
+    for number, members in enumerate(sorted(voices, key=len, reverse=True)):
+        out[members] = number
+    return out
+
+
+def move_to_nearest_voice(x: np.ndarray, labels: np.ndarray, *, rounds: int = 3) -> np.ndarray:
+    """Hand a window over when another voice fits clearly better. Never empties a voice."""
+    out = labels.copy()
+    for _ in range(rounds):
+        names = sorted(set(out.tolist()))
+        if len(names) < 2:
+            break
+        fit = x @ np.stack([_centre(x[out == k]) for k in names]).T
+        own = fit[np.arange(len(x)), [names.index(k) for k in out.tolist()]]
+        moved = np.where(fit.max(axis=1) - own > MOVE_MARGIN, np.asarray(names)[fit.argmax(axis=1)], out)
+        if len(set(moved.tolist())) < len(names) or (moved == out).all():
+            break
+        out = moved
+    return out
+
+
 def cluster_embeddings(
     embeddings: np.ndarray,
     *,
@@ -645,45 +797,82 @@ def cluster_embeddings(
     else:
         raise ValueError(f"unknown speaker_count mode: {speaker_count!r}")
 
-    sub_labels = labels_from_history(n_sub, history, k)
-    cents = _centroids(x, sub_labels, k)
-    labels = _assign_nearest(x_all, cents)
-    # Classroom accuracy: spherical k-means refine (JEDM 2025) only when AHC
-    # separation is weak. Strong clusters (e.g. clear teacher/student) regress
-    # teacher talk-time if forcibly re-seeded.
-    sil_ahc = float(silhouette_scores(x, sub_labels)) if k >= 2 else 0.0
-    if k >= 2 and n >= k and sil_ahc < 0.20:
-        km_labels, km_cents = spherical_kmeans(
-            x_all, k, init_centroids=cents, seed=seed
-        )
-        # Keep refine only when it does not collapse a real cluster.
-        if len(set(km_labels.tolist())) >= min(k, 2):
-            labels = km_labels
-            cents = km_cents
-            if "+kmeans" not in method:
-                method = f"{method}+kmeans"
-    # Ensure label ids are 0..k'-1 for non-empty clusters
-    used = sorted(set(labels.tolist()))
-    remap = {old: i for i, old in enumerate(used)}
-    labels = np.asarray([remap[int(v)] for v in labels], dtype=np.int64)
+    def _labels_for_cut(cut_k: int) -> tuple[np.ndarray, bool]:
+        cut_k = max(1, min(int(cut_k), n_sub))
+        sub_labels = labels_from_history(n_sub, history, cut_k)
+        cents = _centroids(x, sub_labels, cut_k)
+        cut_labels = _assign_nearest(x_all, cents)
+        refined = False
+        # Classroom accuracy: spherical k-means refine (JEDM 2025) only when AHC
+        # separation is weak. Strong clusters (e.g. clear teacher/student) regress
+        # teacher talk-time if forcibly re-seeded.
+        sil_ahc = float(silhouette_scores(x, sub_labels)) if cut_k >= 2 else 0.0
+        if cut_k >= 2 and n >= cut_k and sil_ahc < WEAK_SEPARATION:
+            km_labels, _km_cents = spherical_kmeans(
+                x_all, cut_k, init_centroids=cents, seed=seed
+            )
+            # Keep refine only when it does not collapse a real cluster.
+            if len(set(km_labels.tolist())) >= min(cut_k, 2):
+                cut_labels = km_labels
+                refined = True
+        used_local = sorted(set(cut_labels.tolist()))
+        remap_local = {old: i for i, old in enumerate(used_local)}
+        cut_labels = np.asarray([remap_local[int(v)] for v in cut_labels], dtype=np.int64)
+        return cut_labels, refined
 
-    if absorb_small:
-        labels = absorb_small_clusters(
-            x_all,
-            labels,
-            durations_s=window_durations_s,
-        )
-    if (
-        absorb_opening
-        and window_starts_s is not None
-        and window_ends_s is not None
-    ):
-        labels = absorb_opening_outlier_clusters(
-            x_all,
-            labels,
-            window_starts_s,
-            window_ends_s,
-        )
+    def _postprocess(cut_labels: np.ndarray) -> np.ndarray:
+        out = cut_labels
+        if absorb_small:
+            out = absorb_small_clusters(
+                x_all,
+                out,
+                durations_s=window_durations_s,
+            )
+        if (
+            absorb_opening
+            and window_starts_s is not None
+            and window_ends_s is not None
+        ):
+            out = absorb_opening_outlier_clusters(
+                x_all,
+                out,
+                window_starts_s,
+                window_ends_s,
+            )
+        return out
+
+    labels, refined = _labels_for_cut(k)
+    if refined and "+kmeans" not in method:
+        method = f"{method}+kmeans"
+    labels = _postprocess(labels)
+
+    # Auto-K can prefer a cut whose only extra cluster is short noise. MCS then
+    # absorbs that noise and collapses a recording that still contains distinct
+    # speakers at a deeper cut. Re-score candidate cuts after MCS and keep a
+    # multi-speaker partition only when the surviving clusters separate.
+    if speaker_count == "auto" and len(set(labels.tolist())) <= 1 and n_sub >= 2:
+        k_cap = max(1, min(k_max, n_sub, max(2, n_sub // 6)))
+        best: tuple[float, float, int, np.ndarray, bool] | None = None
+        for cand in range(2, k_cap + 1):
+            cand_labels, cand_refined = _labels_for_cut(cand)
+            cand_labels = _postprocess(cand_labels)
+            surviving = len(set(cand_labels.tolist()))
+            if surviving < 2:
+                continue
+            sil = float(silhouette_scores(x_all[idx], cand_labels[idx]))
+            # A deeper cut may only replace a one-speaker answer when the voices are
+            # clearly apart. At 0.05 this split a single lecturer into two people.
+            if sil < WEAK_SEPARATION:
+                continue
+            adj = sil - 0.05 * max(0, surviving - 1)
+            if best is None or adj > best[0] or (abs(adj - best[0]) <= 1e-9 and sil > best[1]):
+                best = (adj, sil, surviving, cand_labels, cand_refined)
+        if best is not None:
+            labels = best[3]
+            k = best[2]
+            if best[4] and "+kmeans" not in method:
+                method = f"{method}+kmeans"
+            method = f"{method}+mcs_stable_k"
 
     # Phase 11: peel far islands from the dominant speaker only when a real
     # second speaker is still missing (K=1, or K=2 with a tiny residual).
@@ -727,6 +916,15 @@ def cluster_embeddings(
                         durations_s=window_durations_s,
                     )
 
+    if speaker_count == "auto" and window_starts_s is not None:
+        before = len(set(labels.tolist()))
+        labels = move_to_nearest_voice(x_all, split_mixed_voices(x_all, labels, np.asarray(window_starts_s)))
+        if len(set(labels.tolist())) != before:
+            method = f"{method}+split"
+
+    labels, refine_flips = refine_assigned_clusters(x_all, labels)
+    if refine_flips:
+        method = f"{method}+centroid_refine"
     used = sorted(set(labels.tolist()))
     remap = {old: i for i, old in enumerate(used)}
     labels = np.asarray([remap[int(v)] for v in labels], dtype=np.int64)

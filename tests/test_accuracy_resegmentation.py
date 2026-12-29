@@ -7,6 +7,7 @@ import numpy as np
 from classroom_analytics.pipeline.asr import Word
 from classroom_analytics.pipeline.clustering import cluster_embeddings, spherical_kmeans
 from classroom_analytics.pipeline.resegmentation import (
+    absorb_sandwiched_islands,
     cover_asr_words_on_timeline,
     fill_same_speaker_gaps,
     refine_timeline_with_asr,
@@ -34,6 +35,41 @@ def test_fill_same_speaker_gaps() -> None:
     out = fill_same_speaker_gaps(segs, max_gap_s=0.35)
     assert len(out) == 2
     assert out[0].end_s == 2.0
+
+
+def test_absorb_sandwiched_island_rejoins_same_speaker() -> None:
+    segs = [
+        SpeakerSegment("S1", 17.60, 19.10),
+        SpeakerSegment("T", 19.10, 19.86),
+        SpeakerSegment("S1", 19.86, 20.60),
+        SpeakerSegment("T", 20.60, 20.61),
+        SpeakerSegment("S1", 20.61, 21.35),
+    ]
+    out = absorb_sandwiched_islands(segs)
+    assert len(out) == 1
+    assert out[0].speaker_id == "S1"
+    assert out[0].start_s == 17.60
+    assert out[0].end_s == 21.35
+
+
+def test_absorb_sandwiched_island_keeps_real_speaker_change() -> None:
+    segs = [
+        SpeakerSegment("T", 0.0, 4.0),
+        SpeakerSegment("S1", 4.0, 8.0),
+        SpeakerSegment("T", 8.0, 12.0),
+    ]
+    out = absorb_sandwiched_islands(segs)
+    assert [s.speaker_id for s in out] == ["T", "S1", "T"]
+
+
+def test_absorb_sandwiched_island_keeps_long_middle_turn() -> None:
+    segs = [
+        SpeakerSegment("S1", 0.0, 2.0),
+        SpeakerSegment("T", 2.0, 3.6),
+        SpeakerSegment("S1", 3.6, 6.0),
+    ]
+    out = absorb_sandwiched_islands(segs, max_island_s=0.80)
+    assert [s.speaker_id for s in out] == ["S1", "T", "S1"]
 
 
 def test_refine_timeline_with_asr_roundtrip() -> None:

@@ -35,7 +35,7 @@ def test_silence_gap_unknown() -> None:
 
 def test_question_and_wait_time() -> None:
     segs = [
-        SpeakerSegment("SPK_00", 0.0, 5.0),
+        SpeakerSegment("SPK_00", 0.0, 2.0),
         SpeakerSegment("SPK_01", 7.0, 9.0),
     ]
     role_map = {"SPK_00": "teacher", "SPK_01": "student"}

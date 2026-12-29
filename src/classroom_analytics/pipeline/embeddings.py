@@ -16,6 +16,7 @@ import numpy as np
 import torch
 
 from classroom_analytics.constants import SAMPLE_RATE_HZ
+from classroom_analytics.runtime import has_fast_bfloat16
 
 ECAPA_SOURCE = "speechbrain/spkrec-ecapa-voxceleb"
 
@@ -107,9 +108,9 @@ def embed_waveforms(
             for row, (_, w) in enumerate(batch_items):
                 batch[row, : w.shape[0]] = torch.from_numpy(w)
                 wav_lens[row] = w.shape[0] / max_len
-        with torch.inference_mode():
+        with torch.inference_mode(), torch.autocast("cpu", dtype=torch.bfloat16, enabled=has_fast_bfloat16()):
             emb = classifier.encode_batch(batch, wav_lens=wav_lens)
-        emb_np = emb.squeeze(1).detach().cpu().numpy()
+        emb_np = emb.squeeze(1).detach().cpu().float().numpy()
         if emb_np.ndim == 1:
             emb_np = emb_np.reshape(1, -1)
         d = int(emb_np.shape[1])

@@ -23,7 +23,13 @@ class SpeakerSegment:
         return asdict(self)
 
 
+OVERLAP_LABEL = -2
+OVERLAP_SPEAKER_ID = "OVERLAP"
+
+
 def speaker_id_for_label(label: int) -> str:
+    if int(label) == OVERLAP_LABEL:
+        return OVERLAP_SPEAKER_ID
     return f"SPK_{int(label):02d}"
 
 
@@ -59,9 +65,49 @@ def resolve_frame_labels(
             votes = new_votes
         votes[i0:i1, lab] += 1
 
+    # Window centers are used to resolve ordinary hop transitions.
+    centers = np.asarray([(w.start_s + w.end_s) * 0.5 for w in windows], dtype=np.float64)
+    owners = np.asarray(labels, dtype=np.int64)
+
     frame_labels = np.full(n_frames, -1, dtype=np.int64)
-    covered = votes.sum(axis=1) > 0
-    frame_labels[covered] = np.argmax(votes[covered], axis=1)
+    totals = votes.sum(axis=1)
+    covered = totals > 0
+    if np.any(covered):
+        ordered = np.sort(votes[covered], axis=1)
+        top = ordered[:, -1]
+        runner = ordered[:, -2] if ordered.shape[1] > 1 else np.zeros_like(top)
+        winners = np.argmax(votes[covered], axis=1)
+        chosen = winners.copy()
+        covered_idx = np.flatnonzero(covered)
+        # Only windows starting within one window length before a frame can cover
+        # it. Scanning every window made this step quadratic in class length.
+        starts = np.asarray([w.start_s for w in windows], dtype=np.float64)
+        by_start = np.argsort(starts, kind="stable")
+        sorted_starts = starts[by_start]
+        longest_s = max(w.end_s - w.start_s for w in windows)
+        for local_i, frame_i in enumerate(covered_idx.tolist()):
+            if runner[local_i] <= 0 or runner[local_i] * 2 < top[local_i]:
+                continue
+            t = frame_i * frame_hop_s
+            lo = int(np.searchsorted(sorted_starts, t - longest_s - 1e-6, side="left"))
+            hi = int(np.searchsorted(sorted_starts, t, side="right"))
+            covering = [
+                (abs(float(centers[j]) - t), int(owners[j]), float(centers[j]))
+                for j in by_start[lo:hi].tolist()
+                if owners[j] >= 0 and windows[j].start_s <= t < windows[j].end_s
+            ]
+            speakers = {lab for _, lab, _ in covering}
+            covering.sort()
+            # Two windows meet at every speaker change. That is a transition, not simultaneous
+            # speech. With 1.5 s windows every 0.75 s only two can meet, so the default
+            # settings never report overlap: one microphone cannot show it this way.
+            # Two windows in the same place that disagree do leave the speaker unknown.
+            same_place = len(speakers) == 2 and len(covering) == 2 and abs(covering[0][2] - covering[1][2]) <= 0.04
+            if same_place or (len(covering) >= 3 and len(speakers) >= 2):
+                chosen[local_i] = OVERLAP_LABEL
+            elif covering:
+                chosen[local_i] = covering[0][1]
+        frame_labels[covered] = chosen
     return frame_labels, frame_hop_s
 
 
@@ -77,7 +123,7 @@ def frames_to_segments(
     i = 0
     while i < n:
         lab = int(frame_labels[i])
-        if lab < 0:
+        if lab == -1:
             i += 1
             continue
         j = i + 1

@@ -129,7 +129,8 @@ def map_pred_to_gt(
     pairs = hungarian_max_overlap(mat)
     mapping: dict[str, str] = {}
     for r, c in pairs:
-        mapping[preds[r]] = gt_labels[c]
+        if mat[r, c] > 0:  # a voice that never overlaps anybody matches nobody
+            mapping[preds[r]] = gt_labels[c]
     return mapping
 
 

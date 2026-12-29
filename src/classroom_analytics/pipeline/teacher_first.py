@@ -6,7 +6,7 @@ depend on student cluster count. Student clustering runs only on non-teacher win
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -235,6 +235,25 @@ def run_teacher_first(
     Teacher talk-time is the union of teacher-labeled windows and does not
     depend on student K.
     """
+    # P2 leaves windows with too little voiced audio as zero vectors. They carry no
+    # speaker information, so they stay unlabelled instead of forming a cluster.
+    voiced = np.linalg.norm(embeddings, axis=1) > 1e-9 if embeddings.shape[0] else np.zeros(0, dtype=bool)
+    if embeddings.shape[0] and not np.all(voiced):
+        kept = np.flatnonzero(voiced)
+        partial = run_teacher_first(
+            embeddings[kept],
+            [windows[i] for i in kept],
+            duration_s=duration_s,
+            teacher_min=teacher_min,
+            uncertain_min=uncertain_min,
+            early_s=early_s,
+            speaker_count=speaker_count,
+            oracle_k=oracle_k,
+        )
+        labels = np.full(embeddings.shape[0], -1, dtype=np.int64)
+        labels[kept] = partial.window_labels
+        return replace(partial, window_labels=labels)
+
     n = embeddings.shape[0]
     starts = np.asarray([w.start_s for w in windows], dtype=np.float64)
     durations = np.asarray([w.duration_s for w in windows], dtype=np.float64)
@@ -424,7 +443,9 @@ def run_teacher_first(
     for seg in segments:
         if seg.speaker_id not in role_map:
             role_map[seg.speaker_id] = (
-                "student" if seg.speaker_id != "SPK_00" else "teacher"
+                "unknown"
+                if seg.speaker_id == "OVERLAP"
+                else ("student" if seg.speaker_id != "SPK_00" else "teacher")
             )
 
     student_talk_s = float(

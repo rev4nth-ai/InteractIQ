@@ -1,0 +1,43 @@
+{
+  "recording_id": "yt_rec_c",
+  "labelled_start_s": 0.0,
+  "labelled_end_s": 600.0,
+  "der": 0.3002276558399805,
+  "der_components": {
+    "false_alarm": 0.03334897381088925,
+    "miss": 0.186573518933667,
+    "speaker_error": 0.08030516309542429,
+    "total_gt_speech_frames": 57543.0,
+    "collar_s": 0.25
+  },
+  "speaker_count_pred": 2,
+  "speaker_count_gt": 2,
+  "speaker_count_error": 0,
+  "teacher_talk_pred_s": 466.75,
+  "teacher_talk_gt_s": 502.5,
+  "teacher_talk_abs_error_s": 35.75,
+  "teacher_talk_rel_error": 0.07114427860696518,
+  "questions_teacher": {
+    "precision": 0.2,
+    "recall": 1.0,
+    "f1": 0.33333333333333337,
+    "tp": 1,
+    "fp": 4,
+    "fn": 0
+  },
+  "questions_student": {
+    "precision": 1.0,
+    "recall": 0.5,
+    "f1": 0.6666666666666666,
+    "tp": 1,
+    "fp": 0,
+    "fn": 1
+  },
+  "realtime_factor": 0.0,
+  "speaker_count_method": "agglomerative_silhouette+mcs",
+  "teacher_rule": "T1+bumper_skip",
+  "mapping": {
+    "SPK_00": "S1",
+    "SPK_01": "T"
+  }
+}

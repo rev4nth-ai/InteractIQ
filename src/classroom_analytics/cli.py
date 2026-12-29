@@ -118,7 +118,7 @@ def analyze(
     teacher_rule: str = typer.Option(
         "T1+T2",
         "--teacher-rule",
-        help="Ablation A2: T1 | T2 | T1+T2 (default T1+T2).",
+        help="How the teacher is chosen: T1 (talk), T2 (questions), or T1+T2, which also uses shares of exchanges.",
     ),
     labels_dir: Optional[Path] = typer.Option(
         None,
@@ -148,13 +148,18 @@ def analyze(
         "--hop-s",
         help="ECAPA hop length in seconds (Phase 12 experiment).",
     ),
+    teacher_mic: Optional[Path] = typer.Option(
+        None,
+        "--teacher-mic",
+        help="Optional teacher microphone WAV. Used only when it aligns with the class recording.",
+    ),
     diarization_mode: str = typer.Option(
         "auto",
         "--diarization-mode",
         help=(
             "auto | legacy | teacher_first | biggest_cluster. "
-            "auto uses teacher_first when hybrid VAD recovery suggests an "
-            "interactive classroom (accuracy pack)."
+            "auto groups all voices first and then chooses the teacher. "
+            "teacher_first is kept for comparison; it did worse in discussions."
         ),
     ),
 ) -> None:
@@ -338,6 +343,11 @@ def analyze(
             f"[bold]P2[/bold] ECAPA + own clustering "
             f"(--speaker-count {speaker_count})"
         )
+        mic_audio = None
+        if teacher_mic is not None:
+            from classroom_analytics.audio import load_wav
+
+            mic_audio = load_wav(teacher_mic, force_resample=True)
         p2 = run_p2(
             p1_audio,
             p1_vad,
@@ -347,6 +357,7 @@ def analyze(
             oracle_k=oracle_k,
             window_s=window_s,
             hop_s=hop_s,
+            teacher_mic=mic_audio,
         )
 
         t2 = Table(title="P2 artifacts")
@@ -370,27 +381,11 @@ def analyze(
         if words is None:
             words = load_words_jsonl(run_dir / "transcript.jsonl") or None
 
-        recovery_stats: dict = {}
-        summary_path = run_dir / "p1_summary.json"
-        if summary_path.is_file():
-            import json as _json_rec
-
-            recovery_stats = dict(
-                (_json_rec.loads(summary_path.read_text(encoding="utf-8")).get(
-                    "speech_recovery"
-                )
-                or {})
-            )
         from classroom_analytics.pipeline.diarization_policy import (
             resolve_diarization_mode,
         )
 
-        resolved_diar = resolve_diarization_mode(
-            diarization_mode,
-            recovery_stats=recovery_stats,
-            clustering_k=p2.clustering.k,
-            clustering_silhouette=p2.clustering.silhouette,
-        )
+        resolved_diar = resolve_diarization_mode(diarization_mode)
         if resolved_diar != diarization_mode:
             console.print(
                 f"[dim]diarization auto → {resolved_diar} "
@@ -419,7 +414,7 @@ def analyze(
                 teacher_speaker_id=tf.teacher_speaker_id,
                 role_map=tf.role_map,
                 rule="teacher_first",
-                confidence=1.0,
+                confidence=None,
             )
             p2_segments = tf.segments
             teacher_talk_override_s = tf.teacher_talk_s
@@ -463,6 +458,7 @@ def analyze(
                 teacher_speaker_id=teacher_spk,
                 role_map=role_map,
                 rule="biggest_cluster",
+                confidence=None,
             )
             import json as _json
 
@@ -647,6 +643,44 @@ def eval_cmd(
         "method is recorded in meta.methods.speaker_count. "
         "See FAILURES.md for known failure modes.[/dim]"
     )
+
+
+@app.command("score-transcript")
+def score_transcript_cmd(
+    result_json: Path = typer.Argument(..., exists=True, dir_okay=False, help="Pipeline result.json to score."),
+    transcript: Path = typer.Argument(..., exists=True, dir_okay=False, help="Text, SRT, or VTT with speaker labels such as TEACHER: and STUDENT:."),
+    start_s: Optional[float] = typer.Option(None, "--start", help="First second of the transcript that the recording covers."),
+    end_s: Optional[float] = typer.Option(None, "--end", help="Last second of the transcript that the recording covers."),
+    teacher: list[str] = typer.Option([], "--teacher", help="A label that is a teacher. Repeat for several."),
+    student: list[str] = typer.Option([], "--student", help="A label that is a student. Repeat for several."),
+) -> None:
+    """Compare a result with a transcript that a person wrote, without using caption times."""
+    import json
+
+    from classroom_analytics.pipeline.transcript_eval import parse_reference, score_transcript
+
+    reference = parse_reference(transcript.read_text(encoding="utf-8"), teachers=teacher, students=student)
+    scores = score_transcript(json.loads(result_json.read_text(encoding="utf-8")), reference, start_s=start_s, end_s=end_s)
+    typer.echo(json.dumps(scores, indent=2, ensure_ascii=False))
+
+
+@app.command("score-annotation")
+def score_annotation_cmd(
+    result_json: Path = typer.Argument(..., exists=True, dir_okay=False, help="Pipeline result.json to score."),
+    annotation: Path = typer.Argument(..., exists=True, dir_okay=False, help="Annotation JSON exported from the annotation page."),
+) -> None:
+    """Compare a result with an annotation made in InteractIQ."""
+    import json
+
+    from classroom_analytics.ground_truth import GroundTruthError, load_ground_truth
+    from classroom_analytics.pipeline.accuracy_eval import evaluate_ground_truth
+
+    try:
+        scores = evaluate_ground_truth(json.loads(result_json.read_text(encoding="utf-8")), load_ground_truth(annotation))
+    except (GroundTruthError, ValueError) as exc:
+        console.print(f"[red]not scored:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+    typer.echo(json.dumps(scores, indent=2, ensure_ascii=False))
 
 
 if __name__ == "__main__":

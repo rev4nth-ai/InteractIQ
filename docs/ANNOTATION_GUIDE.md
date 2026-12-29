@@ -1,5 +1,7 @@
 # InteractIQ / BEA-473 — Ground-Truth Annotation Guide
 
+This page describes label **files** for the command line. To check a class by ear in the website, see [HUMAN_ANNOTATION_GUIDE.md](HUMAN_ANNOTATION_GUIDE.md).
+
 **Audience:** mentors and authorised annotators preparing classroom evaluation labels  
 **Privacy:** labels only — **never** commit classroom audio, student names, or identifiable faces/voices  
 **Scope:** English-medium recordings approved for evaluation use

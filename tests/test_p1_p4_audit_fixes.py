@@ -11,7 +11,7 @@ from classroom_analytics.pipeline.clustering import cluster_embeddings
 def test_resolve_asr_chunking_auto_long_uses_batches() -> None:
     info = resolve_asr_chunking(270.0)
     assert info["path"] == "batched_chunks"
-    assert info["chunk_s"] == 18.0
+    assert (info["chunk_s"], info["overlap_s"]) == (28.0, 4.0)
     assert info["batch_size"] == 2
 
 

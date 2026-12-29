@@ -77,3 +77,26 @@ def window_rms(x: np.ndarray) -> float:
     if x.size == 0:
         return 0.0
     return float(np.sqrt(np.mean(np.square(x), dtype=np.float64)))
+
+
+def voiced_duration_s(
+    waveform: np.ndarray,
+    sample_rate: int,
+    *,
+    frame_s: float = 0.02,
+    rms_floor: float = 0.008,
+) -> float:
+    """Seconds of a window whose short frames are above a low speech-energy floor."""
+    if waveform.size == 0 or sample_rate <= 0:
+        return 0.0
+    hop = max(1, int(round(frame_s * sample_rate)))
+    voiced = 0
+    frames = 0
+    for start in range(0, int(waveform.shape[0]), hop):
+        clip = waveform[start : start + hop]
+        if clip.size == 0:
+            continue
+        frames += 1
+        if window_rms(clip) >= rms_floor:
+            voiced += 1
+    return float(voiced * hop) / float(sample_rate)

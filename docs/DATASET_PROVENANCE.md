@@ -1,5 +1,7 @@
 # Dataset provenance (Phase 7 — YouTube / OCW discovery)
 
+This page covers recordings A, B, and C. The twelve classes added on 29 December 2026 are listed in [YOUTUBE_CLASSROOM_EVALUATION.md](YOUTUBE_CLASSROOM_EVALUATION.md).
+
 **Rule:** InteractIQ never commits classroom or lecture audio. WAV files stay under gitignored `data/raw/`.
 
 ## How to obtain audio legally

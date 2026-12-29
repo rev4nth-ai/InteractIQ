@@ -56,11 +56,11 @@ def test_t2_uses_questions_and_lexicon() -> None:
     assert d.teacher_speaker_id == "SPK_00"
 
 
-def test_t1_plus_t2_tiebreak() -> None:
+def test_the_default_rule_combines_the_clues() -> None:
     segs = _segments_teacher_heavy()
     d = identify_teacher(segs, words=None, rule="T1+T2")
     assert d.teacher_speaker_id == "SPK_00"
-    assert d.rule in {"T1", "T1+T2"}
+    assert d.rule == "talk+exchanges+questions"
 
 
 def test_hungarian_maps_teacher() -> None:

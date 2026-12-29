@@ -39,6 +39,33 @@ def test_auto_finds_two() -> None:
     assert result.method.startswith("agglomerative_silhouette")
 
 
+def test_auto_does_not_collapse_three_separated_speakers() -> None:
+    rng = np.random.default_rng(7)
+    dim = 16
+    centers = [
+        np.array([1.0] + [0.0] * (dim - 1)),
+        np.array([-1.0] + [0.0] * (dim - 1)),
+        np.array([0.0, 1.0] + [0.0] * (dim - 2)),
+    ]
+    blobs = [
+        l2_normalize(rng.normal(size=(n, dim)) * 0.03 + center)
+        for center, n in zip(centers, (36, 24, 24))
+    ]
+    x = np.vstack(blobs)
+    durs = np.ones(x.shape[0]) * 1.5
+    starts = np.linspace(0, 180, x.shape[0])
+    ends = starts + 1.5
+    result = cluster_embeddings(
+        x,
+        speaker_count="auto",
+        window_durations_s=durs,
+        window_starts_s=starts,
+        window_ends_s=ends,
+        max_cluster_windows=120,
+    )
+    assert result.k >= 3
+
+
 def test_oracle_k() -> None:
     x = _two_blobs()
     result = cluster_embeddings(x, speaker_count="oracle", oracle_k=2)

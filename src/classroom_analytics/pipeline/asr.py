@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, dataclass
-from typing import Any, Literal
+from difflib import SequenceMatcher
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
-import torch
 
 from classroom_analytics.constants import (
     ASR_MODEL_IDS,
@@ -17,6 +18,9 @@ from classroom_analytics.constants import (
     UNSUPPORTED_TEXT,
 )
 from classroom_analytics.language_tags import tag_language_for_text
+
+if TYPE_CHECKING:
+    import torch
 
 AsrSize = Literal["nano", "full"]
 
@@ -46,6 +50,8 @@ _loaded_model_id: str | None = None
 
 
 def _torch_device() -> torch.device:
+    import torch  # heavy, and not needed to read a stored report
+
     return torch.device("cpu")
 
 
@@ -175,6 +181,8 @@ def _generate_aligned(
         transcript_mode=transcript_mode,
     )
     inputs = inputs.to(device, dtype=model.dtype)
+    import torch
+
     with torch.inference_mode():
         outputs = model.generate(
             **inputs,
@@ -222,6 +230,13 @@ def _transcribe_single_pass(
     )
 
 
+# Measured on three 10-minute MIT classroom recordings against human transcripts. Mean word
+# error by piece length: 18 s 9.4%, 24 s 9.3%, 28 s 9.0%, 34 s 9.4%. Removing repeated words
+# instead of joining in the middle was worse at every length (9.5 to 9.8%). Same speed.
+AUTO_CHUNK_S = 28.0
+CHUNK_OVERLAP_S = 4.0
+
+
 def _transcribe_batched_chunks(
     audio: np.ndarray,
     *,
@@ -235,8 +250,10 @@ def _transcribe_batched_chunks(
 ) -> AsrResult:
     """
     Overlapping waveform chunks transcribed in small batches (one generate call
-    per batch). Measured ~1.3–1.5× vs single-pass on 30s Nano with equal word
-    bags when chunk_s≈18 and overlap_s≈2.
+    per batch).
+
+    Each piece keeps the words up to the middle of the overlap, where it still hears
+    both sides of a word. See ``AUTO_CHUNK_S`` for the measurements.
     """
     processor, model, model_id = load_asr(asr_model)
     duration_s = float(audio.shape[0]) / float(sample_rate)
@@ -263,6 +280,8 @@ def _transcribe_batched_chunks(
         clips.append(np.ascontiguousarray(clip, dtype=np.float32))
         offsets.append(st)
 
+    ends = [off + clip.size / float(sample_rate) for off, clip in zip(offsets, clips)]
+    joins = [-1.0, *((ends[i] + offsets[i + 1]) / 2 for i in range(len(clips) - 1)), float("inf")]
     all_words: list[Word] = []
     texts: list[str] = []
     bs = max(1, int(batch_size))
@@ -273,12 +292,13 @@ def _transcribe_batched_chunks(
             processor, model, batch, language=language, transcript_mode=transcript_mode
         )
         # Expect one aligned transcript object per audio in the batch.
-        for item, off in zip(aligned_list, offs):
+        for k, (item, off) in enumerate(zip(aligned_list, offs), start=i):
             w, tx = _words_from_aligned([item], language=language, time_offset_s=off)
-            all_words.extend(w)
-            texts.extend(tx)
+            kept = [x for x in w if joins[k] <= 0.5 * (x.start_s + x.end_s) < joins[k + 1]]
+            all_words.extend(kept)
+            texts.extend([x.text for x in kept] if w else tx)
 
-    all_words = dedupe_boundary_words(all_words, time_tol_s=0.12)
+    all_words.sort(key=lambda x: x.start_s)
     full_text = " ".join(texts).strip()
     if tag_language_for_text(full_text, language) == UNSUPPORTED_LANGUAGE:
         full_text = UNSUPPORTED_TEXT
@@ -290,6 +310,75 @@ def _transcribe_batched_chunks(
     )
 
 
+SKIPPED_MIN_S = 1.5
+SKIPPED_MIN_WORDS = 4
+SKIPPED_AGREEMENT = 0.8
+SKIPPED_MARGIN_S = 0.4
+SKIPPED_MAX_PARTS = 60
+
+
+def skipped_speech(speech: list[tuple[float, float]], words: list[Word], *, min_s: float = SKIPPED_MIN_S) -> list[tuple[float, float]]:
+    """Stretches of detected speech for which nothing was transcribed, longest first."""
+    spans = sorted((w.start_s - 0.15, w.end_s + 0.15) for w in words)
+    found: list[tuple[float, float]] = []
+    for start, end in speech:
+        cursor = start
+        for a, b in spans:
+            if b <= cursor:
+                continue
+            if a >= end:
+                break
+            if a - cursor >= min_s:
+                found.append((cursor, a))
+            cursor = max(cursor, b)
+        if end - cursor >= min_s:
+            found.append((cursor, end))
+    return sorted(found, key=lambda part: part[0] - part[1])
+
+
+def recover_skipped_speech(
+    waveform: np.ndarray, speech: list[tuple[float, float]], words: list[Word], *, asr_model: AsrSize = "nano", language: str | None = "en"
+) -> list[Word]:
+    """
+    Words the transcriber skipped, for example a whole student answer in the middle of a lecture.
+
+    Each stretch is transcribed twice, as recorded and at a normal level. The words count only
+    when both passes agree: given noise alone, the model writes "Okay" or invents a sentence,
+    and rarely the same one twice. On 80 minutes of public lessons this rule kept 6 stretches
+    of real speech. Accepting every word instead raised the word error from 14.5% to 15.3%.
+    """
+    parts = sorted(skipped_speech(speech, words)[:SKIPPED_MAX_PARTS])
+    if not parts:
+        return []
+    audio = _as_mono_f32(waveform)
+    processor, model, _ = load_asr(asr_model)
+    passes: list[list[list[Word]]] = []
+    for level in (False, True):
+        found: list[list[Word]] = []
+        for k in range(0, len(parts), 4):
+            clips, offsets = [], []
+            for start, end in parts[k : k + 4]:
+                offset = max(0.0, start - SKIPPED_MARGIN_S)
+                clip = np.array(audio[int(offset * SAMPLE_RATE_HZ) : int((end + SKIPPED_MARGIN_S) * SAMPLE_RATE_HZ)], dtype=np.float32)
+                if level:
+                    loudness = float(np.sqrt(np.mean(clip**2))) + 1e-9
+                    clip = np.clip(clip * min(30.0, 0.05 / loudness), -1.0, 1.0)
+                clips.append(np.ascontiguousarray(clip, dtype=np.float32))
+                offsets.append(offset)
+            for (start, end), offset, item in zip(
+                parts[k : k + 4], offsets, _generate_aligned(processor, model, clips, language=language, transcript_mode="verbatim")
+            ):
+                heard = _words_from_aligned([item], language=language, time_offset_s=offset)[0]
+                found.append([w for w in heard if start - 0.1 <= 0.5 * (w.start_s + w.end_s) <= end + 0.1])
+        passes.append(found)
+    return [word for first, second in zip(*passes) if passes_agree(first, second) for word in first]
+
+
+def passes_agree(first: list[Word], second: list[Word]) -> bool:
+    a, b = ([re.sub(r"[^\w']", "", w.text.lower()) for w in words] for words in (first, second))
+    return len(set(a)) >= SKIPPED_MIN_WORDS and SequenceMatcher(None, a, b, autojunk=False).ratio() >= SKIPPED_AGREEMENT
+
+
 def transcribe_waveform(
     waveform: np.ndarray,
     *,
@@ -297,7 +386,7 @@ def transcribe_waveform(
     language: str | None = "en",
     transcript_mode: str = "verbatim",
     chunk_s: float | None = None,
-    chunk_overlap_s: float = 2.0,
+    chunk_overlap_s: float = CHUNK_OVERLAP_S,
     chunk_batch_size: int = 2,
 ) -> AsrResult:
     """
@@ -309,7 +398,7 @@ def transcribe_waveform(
 
     Chunking policy (P1–P4 audit on classroom audio):
     - ``chunk_s is None`` (default): auto — single-pass when duration ≤ 60s
-      (better word bags on short crops); overlapping batched chunks (18s/2s)
+      (better word bags on short crops); overlapping batched chunks (28s/4s)
       when duration > 60s because a single generate on ~4.5 min audio did not
       finish faster than chunking on this CPU and may stall.
     - ``chunk_s=0``: force single full-file generate.
@@ -327,7 +416,7 @@ def transcribe_waveform(
     # Auto: single-pass for short clips; batched chunks for long classroom audio.
     use_chunk_s: float | None
     if chunk_s is None:
-        use_chunk_s = 18.0 if duration_s > 60.0 else 0.0
+        use_chunk_s = AUTO_CHUNK_S if duration_s > 60.0 else 0.0
     else:
         use_chunk_s = float(chunk_s)
 
@@ -354,12 +443,12 @@ def resolve_asr_chunking(
     duration_s: float,
     *,
     chunk_s: float | None = None,
-    chunk_overlap_s: float = 2.0,
+    chunk_overlap_s: float = CHUNK_OVERLAP_S,
     chunk_batch_size: int = 2,
 ) -> dict[str, float | int | str]:
     """Describe which ASR path ``transcribe_waveform`` will take (for provenance)."""
     if chunk_s is None:
-        use_chunk_s = 18.0 if duration_s > 60.0 else 0.0
+        use_chunk_s = AUTO_CHUNK_S if duration_s > 60.0 else 0.0
     else:
         use_chunk_s = float(chunk_s)
     if use_chunk_s and use_chunk_s > 0 and duration_s > use_chunk_s + 1.0:

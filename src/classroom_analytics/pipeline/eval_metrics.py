@@ -104,6 +104,11 @@ def _gt_speech_labels(turns: list[GtTurn]) -> set[str]:
 _UNMAPPED = "__UNMAPPED__"
 
 
+# Timeline ids that mean "speech, but no single speaker claimed". They are never
+# counted as a person and never matched to a ground-truth speaker.
+NON_SPEAKER_IDS = frozenset({"OVERLAP", "UNKNOWN"})
+
+
 def compute_der(
     pred_segments: list[SpeakerSegment],
     gt_turns: list[GtTurn],
@@ -112,75 +117,75 @@ def compute_der(
     end_s: float,
     collar_s: float = 0.25,
     frame_hop_s: float = 0.01,
+    ignore_spans: list[tuple[float, float]] | None = None,
 ) -> tuple[float, dict[str, float]]:
     """
     Simplified frame-based DER-like score with collar around GT boundaries.
 
     Not NIST ``md-eval`` / pyannote reference DER. Frame hop defaults to 10 ms.
-    Frames within ``collar_s`` of any GT turn boundary are ignored.
+    Frames within ``collar_s`` of any GT turn boundary are ignored, as are frames
+    inside ``ignore_spans`` (regions a reviewer marked as overlapping or unknown).
     Predicted speakers with no Hungarian GT assignment still score as speech
-    (false alarm on silence; speaker error on GT speech).
+    (false alarm on silence; speaker error on GT speech). The same applies to
+    predicted ``OVERLAP`` / ``UNKNOWN`` regions.
     """
-    mapping = map_pred_to_gt(pred_segments, gt_turns, start_s=start_s, end_s=end_s)
+    mapping = map_pred_to_gt(
+        [seg for seg in pred_segments if seg.speaker_id not in NON_SPEAKER_IDS],
+        gt_turns,
+        start_s=start_s,
+        end_s=end_s,
+    )
 
     duration = max(0.0, end_s - start_s)
     n = max(1, int(round(duration / frame_hop_s)))
     times = start_s + np.arange(n) * frame_hop_s
 
-    # GT label per frame (None = silence)
-    gt_lab = [None] * n
+    def frame_range(a: float, b: float) -> tuple[int, int]:
+        i0 = int((a - start_s) / frame_hop_s)
+        i1 = int((b - start_s) / frame_hop_s)
+        return max(0, min(n, i0)), max(0, min(n, i1))
+
+    # Integer label codes per frame: -1 = silence, otherwise one code per GT label.
+    codes = {label: i for i, label in enumerate(sorted(_gt_speech_labels(gt_turns)))}
+    unmapped_code = len(codes)
+    gt_lab = np.full(n, -1, dtype=np.int64)
     boundaries: list[float] = []
-    for t in gt_turns:
-        a = max(t.start_s, start_s)
-        b = min(t.end_s, end_s)
+    for turn in gt_turns:
+        a = max(turn.start_s, start_s)
+        b = min(turn.end_s, end_s)
         if b <= a:
             continue
         boundaries.extend([a, b])
-        i0 = int((a - start_s) / frame_hop_s)
-        i1 = int((b - start_s) / frame_hop_s)
-        i0 = max(0, min(n, i0))
-        i1 = max(0, min(n, i1))
-        for i in range(i0, i1):
-            if t.label.lower() != "silence":
-                gt_lab[i] = t.label
+        if turn.label in codes:
+            i0, i1 = frame_range(a, b)
+            gt_lab[i0:i1] = codes[turn.label]
 
-    # Pred mapped GT label per frame (unmapped SPK_* → sentinel, not silence)
-    pred_lab = [None] * n
+    # Unmapped predicted speakers keep a sentinel code. They are not silence.
+    pred_lab = np.full(n, -1, dtype=np.int64)
     for seg in pred_segments:
         a = max(seg.start_s, start_s)
         b = min(seg.end_s, end_s)
         if b <= a:
             continue
-        mapped = mapping.get(seg.speaker_id, _UNMAPPED)
-        i0 = int((a - start_s) / frame_hop_s)
-        i1 = int((b - start_s) / frame_hop_s)
-        i0 = max(0, min(n, i0))
-        i1 = max(0, min(n, i1))
-        for i in range(i0, i1):
-            pred_lab[i] = mapped
+        i0, i1 = frame_range(a, b)
+        pred_lab[i0:i1] = codes.get(mapping.get(seg.speaker_id, _UNMAPPED), unmapped_code)
 
-    ignore = [False] * n
-    for i, t in enumerate(times):
-        for b in boundaries:
-            if abs(t - b) <= collar_s:
-                ignore[i] = True
-                break
+    ignore = np.zeros(n, dtype=bool)
+    if boundaries:
+        edges = np.unique(np.asarray(boundaries, dtype=np.float64))
+        right = np.searchsorted(edges, times)
+        before = edges[np.clip(right - 1, 0, edges.size - 1)]
+        after = edges[np.clip(right, 0, edges.size - 1)]
+        ignore = np.minimum(np.abs(times - before), np.abs(times - after)) <= collar_s
+    for a, b in ignore_spans or []:
+        ignore |= (times >= a) & (times < b)
 
-    total_speech = 0
-    fa = miss = spk_err = 0
-    for i in range(n):
-        if ignore[i]:
-            continue
-        g, p = gt_lab[i], pred_lab[i]
-        if g is not None:
-            total_speech += 1
-            if p is None:
-                miss += 1
-            elif p != g:
-                spk_err += 1
-        else:
-            if p is not None:
-                fa += 1
+    scored = ~ignore
+    is_speech = gt_lab >= 0
+    total_speech = int(np.sum(scored & is_speech))
+    miss = int(np.sum(scored & is_speech & (pred_lab < 0)))
+    spk_err = int(np.sum(scored & is_speech & (pred_lab >= 0) & (pred_lab != gt_lab)))
+    fa = int(np.sum(scored & ~is_speech & (pred_lab >= 0)))
 
     denom = max(total_speech, 1)
     components = {
@@ -280,9 +285,14 @@ def evaluate_result(
     der, der_comp = compute_der(
         clipped, gt_turns, start_s=start_s, end_s=end_s, collar_s=collar_s
     )
-    mapping = map_pred_to_gt(clipped, gt_turns, start_s=start_s, end_s=end_s)
+    mapping = map_pred_to_gt(
+        [s for s in clipped if s.speaker_id not in NON_SPEAKER_IDS],
+        gt_turns,
+        start_s=start_s,
+        end_s=end_s,
+    )
 
-    pred_k = len({s.speaker_id for s in clipped})
+    pred_k = len({s.speaker_id for s in clipped} - NON_SPEAKER_IDS)
     gt_k = len(_gt_speech_labels(gt_turns))
 
     # Teacher talk from roles

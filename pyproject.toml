@@ -27,13 +27,33 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
   "pytest>=8.0",
+  "httpx>=0.27",
+]
+api = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "python-multipart>=0.0.12",
+  "httpx>=0.27",
+  "sqlalchemy>=2.0",
+  "psycopg[binary]>=3.1",
+  "PyJWT[crypto]>=2.8",
+  "reportlab>=4.0",
+  "pypdf>=5.0",
+]
+video = [
+  "opencv-python-headless>=4.8",
+  "onnxruntime>=1.17",
 ]
 
 [project.scripts]
 classroom-analytics = "classroom_analytics.cli:app"
+interactiq-api = "classroom_analytics.api.app:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+classroom_analytics = ["pipeline/models/*.onnx"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

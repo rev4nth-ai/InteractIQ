@@ -1,0 +1,15 @@
+[Unit]
+Description=InteractIQ Cloudflare Named Tunnel
+After=network-online.target interactiq-api.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+ExecStart=/usr/bin/cloudflared tunnel --config /etc/cloudflared/config.yml run
+Restart=always
+RestartSec=3
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target

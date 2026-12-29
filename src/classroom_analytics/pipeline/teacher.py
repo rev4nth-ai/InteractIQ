@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from classroom_analytics.pipeline.asr import Word
-from classroom_analytics.pipeline.timeline import SpeakerSegment, speaker_totals
+from classroom_analytics.pipeline.timeline import OVERLAP_SPEAKER_ID, SpeakerSegment, speaker_totals
 
 TeacherRule = Literal["T1", "T2", "T1+T2"]
 
@@ -43,7 +43,7 @@ class TeacherDecision:
     scores_t1: dict[str, float] = field(default_factory=dict)
     scores_t2: dict[str, float] = field(default_factory=dict)
     evidence: dict[str, dict[str, float]] = field(default_factory=dict)
-    confidence: float = 1.0
+    confidence: float | None = 1.0  # None when the method does not measure it
 
 
 def _normalize(values: dict[str, float]) -> dict[str, float]:
@@ -125,6 +125,32 @@ def score_t1(
         for spk in share
     }
     return scores
+
+
+EXCHANGE_GAP_S = 4.0
+
+
+def exchange_share(segments: list[SpeakerSegment]) -> dict[str, float]:
+    """
+    The share of all changes of speaker that each voice takes part in.
+
+    In a class nearly every student speaks with the teacher, before and after. A student who
+    gives a long presentation can talk more than the teacher, but takes part in fewer changes.
+    """
+    turns: list[list] = []
+    for seg in sorted(segments, key=lambda s: s.start_s):
+        if turns and turns[-1][0] == seg.speaker_id:
+            turns[-1][2] = max(turns[-1][2], seg.end_s)
+        else:
+            turns.append([seg.speaker_id, seg.start_s, seg.end_s])
+    part = {spk: 0 for spk in speaker_totals(segments)}
+    changes = 0
+    for before, after in zip(turns, turns[1:]):
+        if after[1] - before[2] < EXCHANGE_GAP_S:
+            changes += 1
+            part[before[0]] += 1
+            part[after[0]] += 1
+    return {spk: count / max(1, changes) for spk, count in part.items()}
 
 
 def assign_words_midpoint(
@@ -280,7 +306,6 @@ def identify_teacher(
     *,
     rule: TeacherRule = "T1+T2",
     early_s: float = 120.0,
-    tie_margin: float = 0.05,
     unassigned_max_share: float = 0.04,
 ) -> TeacherDecision:
     """
@@ -290,11 +315,13 @@ def identify_teacher(
     Small non-opening residuals are labeled ``student`` (Phase 11) so interactive
     audience turns are not zeroed out of student talk-time.
     """
+    had_overlap = any(seg.speaker_id == OVERLAP_SPEAKER_ID for seg in segments)
+    segments = [seg for seg in segments if seg.speaker_id != OVERLAP_SPEAKER_ID]
     if not segments:
         # Silent / empty diarization: do not crash the analyze path.
         return TeacherDecision(
             teacher_speaker_id="",
-            role_map={},
+            role_map={OVERLAP_SPEAKER_ID: "unknown"} if had_overlap else {},
             rule="empty_timeline",
             scores_t1={},
             scores_t2={},
@@ -315,26 +342,27 @@ def identify_teacher(
         teacher = _argmax(scores2) if any(scores2.values()) else _argmax(scores1)
         used_rule = "T2"
     else:
-        # T1+T2: primary T1; if top-two within margin, break with T2
-        ranked = sorted(scores1.items(), key=lambda kv: (-kv[1], kv[0]))
-        teacher = ranked[0][0]
-        used_rule = "T1"
-        if len(ranked) >= 2 and (ranked[0][1] - ranked[1][1]) <= tie_margin:
-            candidates = {ranked[0][0], ranked[1][0]}
-            t2_best = _argmax(scores2) if scores2 else teacher
-            candidates.add(t2_best)
-            teacher = max(
-                candidates,
-                key=lambda s: (scores2.get(s, 0.0), scores1.get(s, 0.0), s),
-            )
-            used_rule = "T1+T2"
+        # Three clues together: who talks most, whom everybody talks with, and who asks the
+        # questions. On twelve public lessons this found the teacher every time. Talk time
+        # alone failed where a student spoke longest and where many students shared a table.
+        exchanges = exchange_share(segments)
+        together = {spk: share[spk] + exchanges[spk] + 0.5 * scores2.get(spk, 0.0) for spk in share}
+        teacher = _argmax(together)
+        used_rule = "talk+exchanges+questions"
 
-    # Confidence: gap between top-two T1 scores (1.0 if single speaker).
-    ranked1 = sorted(scores1.items(), key=lambda kv: (-kv[1], kv[0]))
-    if len(ranked1) == 1:
+    # How sure the choice is: the lead over the next voice. When the clues point to
+    # different voices, a person should check, so the figure stays below one half.
+    if len(share) == 1:
         confidence = 1.0
+    elif rule == "T1+T2":
+        ranked = sorted(together.values(), reverse=True)
+        confidence = float(min(1.0, ranked[0] - ranked[1]))
+        clues = {_argmax(share), _argmax(exchanges)} | ({_argmax(scores2)} if any(scores2.values()) else set())
+        if len(clues) > 1:
+            confidence = min(confidence, 0.45)
     else:
-        confidence = float(max(0.0, min(1.0, ranked1[0][1] - ranked1[1][1] + 0.5)))
+        ranked = sorted(scores1.values(), reverse=True)
+        confidence = float(max(0.0, min(1.0, ranked[0] - ranked[1] + 0.5)))
 
     # Opening mass share per speaker (for bumper-only unassigned).
     open_mass = early_floor(segments, early_s=45.0, skip_opening_s=0.0)
@@ -346,6 +374,13 @@ def identify_teacher(
             role_map[spk] = "teacher"
             continue
         sp_share = share.get(spk, 0.0)
+        # A licence or sponsor announcement read by another voice is not a student,
+        # however long it is.
+        if skip_s > 0 and sp_share < 0.5:
+            spoken = sum(seg.duration_s for seg in segments if seg.speaker_id == spk) or 1e-9
+            if open_mass.get(spk, 0.0) / spoken >= 0.90:
+                role_map[spk] = "unassigned"
+                continue
         if sp_share <= unassigned_max_share:
             # Unassigned only if almost all of this speaker's mass is in opening.
             sp_open = open_mass.get(spk, 0.0)
@@ -361,6 +396,8 @@ def identify_teacher(
             role_map[spk] = "student"
     for spk in scores2:
         role_map.setdefault(spk, "student" if spk != teacher else "teacher")
+    if had_overlap:
+        role_map[OVERLAP_SPEAKER_ID] = "unknown"
 
     if skip_s > 0:
         used_rule = f"{used_rule}+bumper_skip"

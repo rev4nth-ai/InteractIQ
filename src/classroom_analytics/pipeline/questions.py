@@ -12,10 +12,18 @@ from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Any
 
 from classroom_analytics.constants import LANGUAGE_MISMATCH, UNSUPPORTED_LANGUAGE
-from classroom_analytics.pipeline.word_assign import AssignedWord
+from classroom_analytics.pipeline.word_assign import SENTENCE_END, SENTENCE_GAP_S, AssignedWord
 
 if TYPE_CHECKING:
     import numpy as np
+
+_ASKED = re.compile(r"[?\u061f\uff1f][\"')\]]*\s*$")
+# "Right?" and "OK, all right?" keep a class moving. They do not ask for an answer.
+_CHECK_IN = re.compile(
+    r"^\W*(?:(?:so|and|but|well|now|ok|okay|all right|oh|ah|um+|uh+)\W+)?"
+    r"(?:right|ok|okay|all right|alright|yeah|yes|no|ah+|oh|huh|hm+|mm+|um+|uh+|really|you know|see|correct)\W*$",
+    re.I,
+)
 
 _WH = re.compile(
     r"^\s*(who|what|when|where|why|how|which)\b",
@@ -24,6 +32,11 @@ _WH = re.compile(
 _AUX_Q = re.compile(
     r"^\s*(is|are|do|does|did|can|could|would|will|shall|may|might|"
     r"have|has|was|were)\b",
+    re.I,
+)
+_INVERTED_AUX = re.compile(
+    r"^\s*(is|are|do|does|did|can|could|would|will|shall|have|has|was|were)\s+"
+    r"(i|you|we|they|he|she|it|anyone|someone|anybody)\b",
     re.I,
 )
 _PEDAGOGIC = re.compile(
@@ -59,7 +72,6 @@ _FILLER_PREFIX = re.compile(
     r"^\s*(um+|uh+|so|well|and|but|now|okay|ok|alright|all right)[,:]?\s+",
     re.I,
 )
-_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+|(?<=\?)\s*")
 
 
 @dataclass
@@ -71,6 +83,8 @@ class Question:
     asker_speaker_id: str
     asker_role: str
     method: str
+    question_type: str = "unclear"
+    confidence: float = 0.5
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -100,13 +114,11 @@ def collapse_turns(
             return
         spk = cur[0].speaker_id
         role = cur[0].role
-        if role == "unknown":
-            role = "student"
         text = " ".join(w.text for w in cur)
         turns.append(
             Turn(
                 speaker_id=spk,
-                role=role if role in {"teacher", "student"} else "student",
+                role=role if role in {"teacher", "student", "unknown"} else "unknown",
                 start_s=cur[0].start_s,
                 end_s=cur[-1].end_s,
                 text=text,
@@ -116,11 +128,6 @@ def collapse_turns(
         cur = []
 
     for w in words:
-        if w.speaker_id == "UNKNOWN":
-            flush()
-            continue
-        if w.language in {UNSUPPORTED_LANGUAGE, LANGUAGE_MISMATCH}:
-            pass
         if not cur:
             cur = [w]
             continue
@@ -136,35 +143,16 @@ def collapse_turns(
     return turns
 
 
-def _usable_text(words: list[AssignedWord]) -> str:
-    parts = [
-        w.text
-        for w in words
-        if w.language not in {UNSUPPORTED_LANGUAGE, LANGUAGE_MISMATCH}
-    ]
-    return " ".join(parts).strip()
-
-
 def _sentence_spans(turn: Turn) -> list[tuple[str, float, float]]:
-    """Approximate sentence chunks with proportional time spans."""
-    text = _usable_text(turn.words)
-    if not text:
-        return []
-    parts = [p.strip() for p in _SENTENCE_SPLIT.split(text) if p and p.strip()]
-    if not parts:
-        return [(text, turn.start_s, turn.end_s)]
-    if len(parts) == 1:
-        return [(parts[0], turn.start_s, turn.end_s)]
-    dur = max(1e-3, turn.end_s - turn.start_s)
-    weights = [max(1, len(p.split())) for p in parts]
-    total_w = float(sum(weights))
+    """Sentences with the times of their own first and last word."""
     out: list[tuple[str, float, float]] = []
-    cursor = turn.start_s
-    for i, (p, w) in enumerate(zip(parts, weights)):
-        frac = w / total_w
-        end = turn.end_s if i == len(parts) - 1 else cursor + dur * frac
-        out.append((p, cursor, end))
-        cursor = end
+    current: list[AssignedWord] = []
+    for i, word in enumerate(turn.words):
+        if word.language not in {UNSUPPORTED_LANGUAGE, LANGUAGE_MISMATCH} and word.text.strip():
+            current.append(word)
+        if current and (i == len(turn.words) - 1 or SENTENCE_END.search(current[-1].text.strip())):
+            out.append((" ".join(w.text for w in current).strip(), current[0].start_s, current[-1].end_s))
+            current = []
     return out
 
 
@@ -203,6 +191,12 @@ def _is_question_utterance(text: str, *, role: str) -> bool:
     raw = text.strip()
     if not raw:
         return False
+    if _ASKED.search(raw):
+        # The transcriber hears the tone and writes the mark. On three lectures with human
+        # transcripts, trusting it found 34 of 39 questions with 3 false ones. Rules on
+        # wording alone found 27 with 4 false ones.
+        # One word is enough from a teacher ("Ready?"). From a student it is often noise.
+        return len(re.findall(r"\w+", raw)) >= (2 if role == "student" else 1) and not _CHECK_IN.match(raw)
 
     t = _strip_fillers(raw)
     n_words = len(t.split())
@@ -263,8 +257,10 @@ def _is_question_utterance(text: str, *, role: str) -> bool:
             # Reject tag-like / single-token noise with '?'.
             # Allow long classroom student questions (multi-clause).
             return 2 <= n_words <= 40 and not _BARE_TAG.match(t)
-        # Without '?': WH/AUX starts that look finished (slightly wider span).
-        return (wh or aux) and 3 <= n_words <= 24 and _looks_complete(t)
+        # Without '?': WH starts, or an inverted auxiliary such as "can you".
+        # A modal statement such as "might depend..." is not a question.
+        inverted = _INVERTED_AUX.search(t) is not None
+        return (wh or inverted) and 3 <= n_words <= 24 and _looks_complete(t)
 
     # Teacher — pedagogic lexicon alone is not enough on long statements.
     if pedagogic:
@@ -371,10 +367,30 @@ def _student_context_question(
     return False
 
 
+def _question_type(text: str, role: str) -> tuple[str, float]:
+    cleaned = _strip_fillers(text)
+    # "Is that right?" asks something. "That gives five, right?" does not.
+    asks = _WH.search(cleaned) or _AUX_Q.search(cleaned)
+    if _BARE_TAG.match(cleaned) or (_RHETORICAL.search(cleaned) and not asks):
+        return "rhetorical", 0.55
+    if "?" not in cleaned and not (_WH.search(cleaned) or _AUX_Q.search(cleaned) or _PEDAGOGIC.search(cleaned)):
+        return "asr_artifact", 0.35
+    if role == "teacher":
+        return "teacher_question", 0.82 if "?" in cleaned else 0.64
+    if role == "student":
+        return "student_question", 0.8 if "?" in cleaned else 0.6
+    return "unclear", 0.4
+
+
+def _duplicate_question(previous: Question, text: str, start_s: float) -> bool:
+    same = previous.text.strip().lower() == text.strip().lower()
+    return same and abs(float(previous.start_s) - start_s) <= 1.5
+
+
 def detect_questions(
     words: list[AssignedWord],
     *,
-    gap_s: float = 0.6,
+    gap_s: float = SENTENCE_GAP_S,
     method: str = "text",
     waveform: Any | None = None,
     sample_rate: int | None = None,
@@ -392,9 +408,9 @@ def detect_questions(
     q_i = 1
     prior_teacher_asked = False
     for turn in turns:
+        role = turn.role if turn.role in {"teacher", "student"} else "unknown"
         if turn.speaker_id == "UNKNOWN":
-            continue
-        role = turn.role if turn.role in {"teacher", "student"} else "student"
+            role = "unknown"
         for sent, start_s, end_s in _sentence_spans(turn):
             is_q = _is_question_utterance(sent, role=role)
             q_method = "text"
@@ -419,6 +435,9 @@ def detect_questions(
                 is_q = True
                 q_method = "text+pitch"
             if is_q:
+                q_type, confidence = _question_type(sent, role)
+                if questions and _duplicate_question(questions[-1], sent, float(start_s)):
+                    continue
                 questions.append(
                     Question(
                         id=f"Q{q_i}",
@@ -428,6 +447,8 @@ def detect_questions(
                         asker_speaker_id=turn.speaker_id,
                         asker_role=role,
                         method=q_method,
+                        question_type=q_type,
+                        confidence=confidence,
                     )
                 )
                 q_i += 1
