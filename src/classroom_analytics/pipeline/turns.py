@@ -56,9 +56,13 @@ def find_reply(question_end_s: float, spans: Iterable[Sequence[Any]]) -> tuple[f
     return None, None
 
 
+# "..., right?" expects no answer, a quoted question was not put to the class, and a rejected
+# one was marked as no question by a person. They stay visible but are not counted.
+NOT_COUNTED = frozenset({"rhetorical", "reported", "rejected"})
+
+
 def is_counted_question(question_type: Any) -> bool:
-    """A check-in such as "..., right?" is listed but not counted, because no answer is expected."""
-    return question_type != "rhetorical"
+    return question_type not in NOT_COUNTED
 
 
 def spoken_turns(timeline: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:

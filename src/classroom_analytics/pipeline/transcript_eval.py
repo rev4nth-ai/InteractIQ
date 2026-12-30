@@ -18,6 +18,8 @@ from typing import Any
 
 import numpy as np
 
+from classroom_analytics.pipeline.turns import is_counted_question
+
 TEACHER_LABELS = ("teacher", "professor", "instructor", "lecturer", "faculty")
 STUDENT_LABELS = ("student", "audience", "pupil", "class", "learner", "child", "children")
 FILLERS = frozenset({"um", "uh", "uhm", "er", "erm", "ah", "mm", "hmm", "mhm"})
@@ -342,7 +344,7 @@ def _questions(
     role_right = predicted = correct = 0
     for question in result.get("questions") or []:
         wanted = normalize(str(question.get("text") or ""))
-        if not wanted or question.get("question_type") == "rhetorical":
+        if not wanted or not is_counted_question(question.get("question_type")):
             continue
         predicted += 1
         starts = [k for k in range(len(tokens) - len(wanted) + 1) if tokens[k : k + len(wanted)] == wanted]

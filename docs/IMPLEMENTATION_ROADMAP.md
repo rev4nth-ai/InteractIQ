@@ -1,6 +1,6 @@
 # InteractIQ roadmap
 
-Updated 29 December 2026. Written for the project owner and engineers. It builds on [INTERACTIQ_CURRENT_STATE_AUDIT.md](INTERACTIQ_CURRENT_STATE_AUDIT.md) and replaces the root `IMPLEMENTATION_ROADMAP.md` and `INTERACTIQ_NEXT_PHASE_ROADMAP.md`.
+Updated 30 December 2026. Written for the project owner and engineers. It builds on [INTERACTIQ_CURRENT_STATE_AUDIT.md](INTERACTIQ_CURRENT_STATE_AUDIT.md) and replaces the root `IMPLEMENTATION_ROADMAP.md` and `INTERACTIQ_NEXT_PHASE_ROADMAP.md`.
 
 ## Done on 28 and 29 December
 
@@ -13,12 +13,16 @@ Updated 29 December 2026. Written for the project owner and engineers. It builds
 - **Video.** People in view and possible hand raises. Off by default.
 - **AI.** Every answer is checked against its sources. Rules replace the model where it was not good enough.
 
+## Done and released on 30 December
+
+Better voices in long classes, one account of time, measured confidence, purposes and outcomes of questions, a lesson plan that can be added after the class, corrections of text and questions, and a clearer report and PDF. See [DIGITAL_ID_IMPROVEMENT_REPORT.md](DIGITAL_ID_IMPROVEMENT_REPORT.md).
+
 ## Next, in order
 
 | Step | Work | Needs from you | Effort |
 |---|---|---|---|
 | 1 | Name an administrator and remove the test account | Your confirmed login address | 10 minutes |
-| 2 | Commit the code to a private repository | Your approval | 1 hour |
+| 2 | Decide whether the repository should be private. It is public now | A decision | 10 minutes |
 | 3 | A permanent web address | A domain | 1 hour |
 | 4 | Record three real classes, one with a microphone on the teacher | Consent and a friendly school | A few days |
 | 5 | Check five minutes of each class by ear | A listener, 30 minutes for each class | 2 hours |
@@ -27,7 +31,7 @@ Updated 29 December 2026. Written for the project owner and engineers. It builds
 | 8 | Show the AI notes and quizzes to three teachers | Their time | 1 week |
 | 9 | Bring the server and the database into one region. They are in Sydney and Tokyo, so every page waits for several trips of 105 ms | A decision where your schools are | 1 day |
 
-**Why 1 to 3 come first.** Until step 1, nobody can approve new accounts except an automated test account. Until step 2, losing one laptop and one server loses everything. Until step 3, a restart of the tunnel breaks sign-up emails.
+**Why 1 to 3 come first.** Until step 1, nobody can approve new accounts except an automated test account. Step 2 matters because the documents describe the server and open security points. Until step 3, a restart of the tunnel breaks sign-up emails.
 
 **Why 4 and 5 matter most.** Every accuracy figure so far comes from public recordings. Real classrooms are noisier, students are younger and further away, and accents differ.
 
@@ -36,6 +40,7 @@ Updated 29 December 2026. Written for the project owner and engineers. It builds
 | If this turns out weak | Do this |
 |---|---|
 | Short student replies are missed | A second microphone near the students first. Then use the teacher's microphone to assign each turn, not only to find the teacher. That can only be tested with real pairs of recordings |
+| Two teachers share a class, or a student leads it | Allow several teachers, or none |
 | Questions are missed or wrong | Tune the rules on your own checked classes |
 | Two classes end at the same time | Move the analysis to a second machine |
 | AI notes are not useful | Try Qwen3.5 4B on a server with 16 GB |
@@ -44,7 +49,7 @@ Updated 29 December 2026. Written for the project owner and engineers. It builds
 
 | Area | Work | Why it waits |
 |---|---|---|
-| Lessons | Fill lesson terms from a chosen document. Match transcripts to materials by meaning | Needs real lesson plans |
+| Lessons | Fill lesson terms from a chosen document. Check the comparison by meaning with segments that a teacher has labelled | Needs real lesson plans |
 | Students and parents | Their own view of marks and plans | Needs consent rules and identity decisions |
 | Languages | Reports and speech in other languages | Only English was tested |
 | Sessions in PostgreSQL | Reports survive a lost server | Needs a migration plan for existing files |

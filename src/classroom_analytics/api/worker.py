@@ -268,6 +268,17 @@ def _prepare_and_analyze(session_id: str) -> None:
         error=None,
     )
     log.info("analysis completed for session %s", session_id)
+    _compare_by_meaning(session_id)
+
+
+def _compare_by_meaning(session_id: str) -> None:
+    """Start the comparison with the lesson plan. The report is finished and stays finished if this fails."""
+    from classroom_analytics.api import lesson_meaning
+
+    try:
+        lesson_meaning.start(session_id)  # waits until no recording is being analysed
+    except Exception:  # noqa: BLE001
+        log.exception("comparison by meaning could not start for session %s", session_id)
 
 
 def _store_results(session_id: str, automated: dict) -> None:
@@ -279,8 +290,22 @@ def _store_results(session_id: str, automated: dict) -> None:
     review_store.save_reviewed(session_id, reviewed)
 
 
+def lesson_plan(doc: dict) -> dict:
+    """What the teacher planned for a session."""
+    return {
+        "subject": doc.get("subject"),
+        "lesson_title": doc.get("lesson_title"),
+        "topic": doc.get("topic"),
+        "learning_objectives": doc.get("learning_objectives") or [],
+        "key_concepts": doc.get("key_concepts") or [],
+        "syllabus_text": doc.get("syllabus_text"),
+    }
+
+
 def refresh_intelligence(session_id: str, result: dict) -> dict:
     """Rebuild speaker, participation, and lesson sections from the current timeline."""
+    from classroom_analytics.api.lesson_meaning import stored_meaning
+    from classroom_analytics.pipeline.accounting import talk_account
     from classroom_analytics.pipeline.lesson_analytics import analyze_lesson
     from classroom_analytics.pipeline.participation import build_participation
     from classroom_analytics.pipeline.speaker_intelligence import build_speaker_intelligence
@@ -289,17 +314,13 @@ def refresh_intelligence(session_id: str, result: dict) -> dict:
     enriched = dict(result)
     enriched["speaker_intelligence"] = build_speaker_intelligence(enriched)
     enriched["participation"] = build_participation(enriched)
-    enriched["lesson_analytics"] = analyze_lesson(
-        enriched,
-        {
-            "subject": doc.get("subject"),
-            "lesson_title": doc.get("lesson_title"),
-            "topic": doc.get("topic"),
-            "learning_objectives": doc.get("learning_objectives") or [],
-            "key_concepts": doc.get("key_concepts") or [],
-            "syllabus_text": doc.get("syllabus_text"),
-        },
-    )
+    plan = lesson_plan(doc)
+    enriched["lesson_analytics"] = analyze_lesson(enriched, plan, meaning=stored_meaning(session_id, plan))
+    enriched["accounting"] = talk_account(enriched)
+    if enriched.get("metrics"):
+        # A reviewer can confirm or reject a reply, so the list of replies decides.
+        missing = len(enriched["participation"]["unanswered_teacher_questions"])
+        enriched["metrics"] = {**enriched["metrics"], "teacher_questions_unanswered": missing}
     return enriched
 
 
@@ -364,6 +385,17 @@ def _persist_outputs(session_id: str, wav_path: Path, source_video: Path | None)
     except Exception as exc:  # noqa: BLE001
         log.warning("private storage sync failed for session %s: %s", session_id, type(exc).__name__)
     save_shown_report(session_id)
+
+
+def rebuild_report(session_id: str) -> dict:
+    """Recalculate the report sections from the stored predictions, corrections, and plan, and save the shown copy."""
+    from classroom_analytics.api.report_loader import load_report_result
+
+    with review_store.EDITING:
+        result = refresh_intelligence(session_id, load_report_result(session_id))
+        review_store.save_reviewed(session_id, result)
+    save_shown_report(session_id)
+    return result
 
 
 def save_shown_report(session_id: str) -> None:

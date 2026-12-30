@@ -1,3 +1,4 @@
+import "../report/ReportCharts"; // loaded on demand by the page; loading it here keeps that time out of the first test
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -275,6 +276,60 @@ describe("the report", () => {
     expect(host.textContent).toContain("at least 2");
     expect(host.textContent).toContain("no student reply detected");
     expect(host.textContent).toContain("its accuracy is unknown");
+  });
+
+  const plain = { method: "none", disclaimer: "", lesson_relevance_pct: null, on_topic_s: null, related_s: null, off_topic_s: null, unclear_s: null, concept_coverage_pct: null, practical_example_count: 0, teacher_content_coverage_s: null, student_academic_participation_s: null };
+  const withResult = (extra: object) => ({ ...report, result: { ...report.result, ...extra } });
+
+  it("says that no objectives were given instead of showing zero relevance", async () => {
+    routes["/api/sessions/id1/report"] = withResult({ lesson_analytics: { ...plain, has_lesson_context: false, frequent_terms: [{ term: "cell wall", times: 7 }] } });
+    routes["/api/sessions/id1/lesson"] = { comparing_meaning: false };
+    await open();
+    expect(host.textContent).toContain("Lesson objectives not configured");
+    expect(host.textContent).not.toMatch(/relevance\s*0|On-topic|Concept coverage/);
+    await click("Add the lesson plan");
+    await fill("Topic", "Cells");
+    await click("+ cell wall");
+    await fill("Objectives, one per line", "Name the parts of a cell\n\n");
+    await click("Save and compare");
+    const plan = sent.find((s) => s.path.endsWith("/lesson"))?.body;
+    expect(plan).toMatchObject({ topic: "Cells", key_concepts: ["cell wall"], learning_objectives: ["Name the parts of a cell"] });
+  });
+
+  it("shows where the time went and warns when figures disagree", async () => {
+    const parts = { teacher: 60, student: 35, other_voice: 0, overlap: 0, unnamed: 0, silence: 5 };
+    const accounting = { recording_s: 100, accounted_s: 100, parts_s: parts, parts_pct: parts, consistent: false, disagreements: [{ name: "Teacher talk in the summary", shown_s: 58, timeline_s: 60 }] };
+    routes["/api/sessions/id1/report"] = withResult({ accounting });
+    await open();
+    expect(host.textContent).toContain("Whole recording100.0 s100%");
+    expect(host.textContent).toContain("Teacher talk in the summary shows 58.0 s, the timeline has 60.0 s");
+    expect(host.textContent).not.toContain("Two voices at once");
+  });
+
+  it("lets a person reject a question, mark a reply, and correct a turn", async () => {
+    await open();
+    await click("Check the question at 0:05");
+    await click("Not a question");
+    await click("Check the question at 0:05");
+    await click("A student did answer");
+    await click("Correct the turn at 1:00");
+    await fill("What was said", "It is a cell.");
+    await fill("Who spoke", "S2");
+    await click("Save this turn");
+    expect(corrections()).toEqual([
+      [{ question_id: "Q1", action: "set_question", verdict: "rejected" }],
+      [{ question_id: "Q1", action: "set_reply", reply: "replied" }],
+      [
+        { action: "edit_text", start_s: 60, end_s: 90, text: "It is a cell." },
+        { action: "reassign_turn", start_s: 60, end_s: 90, speaker_id: "S2" },
+      ],
+    ]);
+  });
+
+  it("keeps questions that expect no answer apart until they are asked for", async () => {
+    await open();
+    await click("Show them");
+    expect(host.textContent).toContain("That is a wall, right?");
   });
 
   it("keeps the page when the PDF cannot be made", async () => {

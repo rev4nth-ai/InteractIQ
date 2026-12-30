@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass, replace
 
 from classroom_analytics.pipeline.asr import Word
 from classroom_analytics.pipeline.timeline import SpeakerSegment
+from classroom_analytics.pipeline.voice_turns import GROUP_ID, UNCLEAR_ID
 
 
 @dataclass
@@ -302,6 +303,27 @@ HESITATIONS = frozenset({"um", "uh", "uhm", "er", "erm", "ah", "oh", "mm", "hmm"
 SOUND_TURN_S = 1.0
 
 
+def is_real_word(word: AssignedWord) -> bool:
+    return re.sub(r"\W", "", word.text.lower()) not in HESITATIONS
+
+
+def group_sounds_to_unclear(
+    words: list[AssignedWord], segments: list[SpeakerSegment]
+) -> tuple[list[AssignedWord], list[SpeakerSegment]]:
+    """A piece of the group "students not told apart" without one real word may be a cough. Credit it to nobody."""
+    said = [0.5 * (w.start_s + w.end_s) for w in words if w.speaker_id == GROUP_ID and is_real_word(w)]
+    empty = [s for s in segments if s.speaker_id == GROUP_ID and not any(s.start_s <= t < s.end_s for t in said)]
+    if not empty:
+        return words, segments
+    gone = {(s.start_s, s.end_s) for s in empty}
+    segments = [replace(s, speaker_id=UNCLEAR_ID) if s.speaker_id == GROUP_ID and (s.start_s, s.end_s) in gone else s for s in segments]
+    words = [
+        replace(w, speaker_id=UNCLEAR_ID, role="unknown") if w.speaker_id == GROUP_ID and any(a <= 0.5 * (w.start_s + w.end_s) < b for a, b in gone) else w
+        for w in words
+    ]
+    return words, segments
+
+
 def voices_without_speech(words: list[AssignedWord], segments: list[SpeakerSegment], role_map: dict[str, str]) -> list[str]:
     """
     "Students" that are only short sounds, such as a teacher's own "um", a cough, or a chair.
@@ -310,9 +332,9 @@ def voices_without_speech(words: list[AssignedWord], segments: list[SpeakerSegme
     quiet student who was not understood speaks for longer, and stays a student.
     """
     found = []
-    for voice in sorted(v for v, role in role_map.items() if role == "student"):
+    for voice in sorted(v for v, role in role_map.items() if role == "student" and v != GROUP_ID):
         turns = [s for s in segments if s.speaker_id == voice]
-        real = sum(1 for w in words if w.speaker_id == voice and re.sub(r"\W", "", w.text.lower()) not in HESITATIONS)
+        real = sum(1 for w in words if w.speaker_id == voice and is_real_word(w))
         if len(turns) >= 3 and sum(s.duration_s for s in turns) / len(turns) < SOUND_TURN_S and real < len(turns):
             found.append(voice)
     return found

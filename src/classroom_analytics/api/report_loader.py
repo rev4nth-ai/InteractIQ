@@ -6,7 +6,9 @@ from collections import OrderedDict
 from typing import Any
 
 from classroom_analytics.api import review_store, sessions
-from classroom_analytics.pipeline.question_kinds import kind_of
+from classroom_analytics.pipeline.accounting import talk_account
+from classroom_analytics.pipeline.question_kinds import kind_of, purpose_of
+from classroom_analytics.pipeline.role_metrics import recount
 from classroom_analytics.pipeline.turns import is_counted_question
 
 _SUMMARIES: OrderedDict[str, tuple[Any, dict]] = OrderedDict()
@@ -24,7 +26,7 @@ def load_session_summary(session: dict) -> dict:
 
     session_id = session["session_id"]
     folder = sessions.analysis_dir(session_id)
-    files = [folder / name for name in ("result.json", review_store.AUTOMATED, review_store.CORRECTIONS)]
+    files = [folder / name for name in ("result.json", review_store.AUTOMATED, review_store.CORRECTIONS, "lesson_meaning.json")]
     state = ([f.stat().st_mtime_ns if f.is_file() else 0 for f in files], session.get("updated_at"))
     kept = _SUMMARIES.get(session_id)
     if kept is None or kept[0] != state:
@@ -37,17 +39,27 @@ def load_session_summary(session: dict) -> dict:
     return kept[1]
 
 
+def describe_question(question: dict) -> dict:
+    """Add what a question asks for and what it is for. A reviewer's choice is kept."""
+    text, kind = str(question.get("text") or ""), str(question.get("question_type") or "")
+    described = dict(question)
+    if is_counted_question(kind):
+        described["kind"] = kind_of(text)
+    if question.get("purpose_by") != "reviewer":
+        described["purpose"] = purpose_of(text, str(question.get("asker_role") or ""), kind)
+    return described
+
+
 def load_report_result(session_id: str) -> dict:
     from classroom_analytics.api.worker import refresh_intelligence
 
     result = review_store.load_current(session_id)
-    result["questions"] = [
-        {**question, "kind": kind_of(str(question.get("text") or ""))} if is_counted_question(question.get("question_type")) else question
-        for question in result.get("questions") or []
-    ]
-    corrected = bool((result.get("speaker_review") or {}).get("manual_corrections_applied"))
-    if corrected or not {"speaker_intelligence", "lesson_analytics", "participation"} <= result.keys():
-        result = refresh_intelligence(session_id, result)
+    if not talk_account(result)["consistent"]:
+        result = recount(result)  # reports from before all sections shared one account
+    result["questions"] = [describe_question(question) for question in result.get("questions") or []]
+    # Always rebuilt: it takes a fraction of a second, follows corrections and a changed
+    # lesson plan, and gives older reports the current definitions. Stored files stay as they are.
+    result = refresh_intelligence(session_id, result)
     result.setdefault("video_analytics", {"enabled": False, "status": "skipped"})
     folder = sessions.analysis_dir(session_id)
     gt_path = folder / "ground_truth.json"

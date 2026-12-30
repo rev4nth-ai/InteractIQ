@@ -8,7 +8,7 @@ that merely contain WH/aux words are rejected.
 from __future__ import annotations
 
 import re
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from typing import TYPE_CHECKING, Any
 
 from classroom_analytics.constants import LANGUAGE_MISMATCH, UNSUPPORTED_LANGUAGE
@@ -45,7 +45,7 @@ _PEDAGOGIC = re.compile(
     re.I,
 )
 _RHETORICAL = re.compile(
-    r"\b(right\?|okay\?|ok\?|yeah\?|you know\?|makes sense\?|ah\?|oh\?|huh\?)\s*$",
+    r"\b(right\?|okay\?|ok\?|yeah\?|(?<!do )(?<!did )(?<!would )you know\?|makes sense\?|ah\?|oh\?|huh\?)\s*$",
     re.I,
 )
 _BARE_TAG = re.compile(
@@ -68,6 +68,25 @@ _INCOMPLETE_TAIL = re.compile(
     r"the|a|an|this|that|these|those|my|your|our)\s*$",
     re.I,
 )
+# "What you do is ..." and "When you type an address, ..." open a statement. In a question the
+# verb comes first: "What do you do?"
+_STATEMENT_WH = re.compile(
+    r"^\s*(?:what|when|where|why|how|which|who)\s+(?:i|you|we|they|he|she|it|the|this|that|these|those|my|your|our|their|his|her|people|somebody|someone)\b",
+    re.I,
+)
+# A question that somebody tells about: 'He says, "What do you see?"' It was not put to the class.
+# "How do we solve that." is still a question, whatever mark the transcriber wrote.
+_VERB_FIRST_WH = re.compile(
+    r"^\s*(?:what|when|where|why|how|which|who)(?: \w+)? (?:is|are|do|does|did|can|could|would|will|should|was|were)\b (?:i|you|we|they|he|she|it|the|this|that|a|an|there|your|our|my|people)\b",
+    re.I,
+)
+# Words that turn to the people in the room, so the sentence is no quotation.
+_TO_THE_CLASS = re.compile(r"\b(?:who wants|who can|who knows|any(?:one|body)|how many of you|some(?:one|body) (?:want|tell))\b", re.I)
+_REPORTED = re.compile(
+    r"\b(?:he|she|they|somebody|someone|i|it)(?:'s|'m)?(?: \w+){0,4}? (?:says|said|saying|goes)\s*[,:]?\s*[,:\"\u201c]\s*[^\"\u201c\u201d]*\?[\"\u201d]?\s*$",
+    re.I,
+)
+_CLOSING_QUOTE = re.compile(r"\?[\"\u201d]\s*$")
 _FILLER_PREFIX = re.compile(
     r"^\s*(um+|uh+|so|well|and|but|now|okay|ok|alright|all right)[,:]?\s+",
     re.I,
@@ -253,6 +272,8 @@ def _is_question_utterance(text: str, *, role: str) -> bool:
     if role == "student":
         if n_words < 2 and not has_qmark:
             return False
+        if not has_qmark and (_STATEMENT_WH.search(t) or t.endswith(".") and not _VERB_FIRST_WH.search(t)):
+            return False
         if has_qmark:
             # Reject tag-like / single-token noise with '?'.
             # Allow long classroom student questions (multi-clause).
@@ -353,6 +374,8 @@ def _student_context_question(
     t = _strip_fillers(sent)
     n_words = len(t.split())
     has_qmark = "?" in t
+    if not has_qmark and (_STATEMENT_WH.search(t) or t.endswith(".") and not _VERB_FIRST_WH.search(t)):
+        return False
     wh = _WH.search(t) is not None
     aux = _AUX_Q.search(t) is not None
     if prior_teacher_asked and has_qmark and n_words >= 3 and not _BARE_TAG.match(t):
@@ -370,9 +393,12 @@ def _student_context_question(
 def _question_type(text: str, role: str) -> tuple[str, float]:
     cleaned = _strip_fillers(text)
     # "Is that right?" asks something. "That gives five, right?" does not.
-    asks = _WH.search(cleaned) or _AUX_Q.search(cleaned)
+    # "What you do is square the error, right?" only looks like one that does.
+    asks = (_WH.search(cleaned) or _AUX_Q.search(cleaned)) and not _STATEMENT_WH.search(cleaned)
     if _BARE_TAG.match(cleaned) or (_RHETORICAL.search(cleaned) and not asks):
         return "rhetorical", 0.55
+    if _is_reported(text):
+        return "reported", 0.55
     if "?" not in cleaned and not (_WH.search(cleaned) or _AUX_Q.search(cleaned) or _PEDAGOGIC.search(cleaned)):
         return "asr_artifact", 0.35
     if role == "teacher":
@@ -380,6 +406,44 @@ def _question_type(text: str, role: str) -> tuple[str, float]:
     if role == "student":
         return "student_question", 0.8 if "?" in cleaned else 0.6
     return "unclear", 0.4
+
+
+def _is_reported(text: str) -> bool:
+    """A quoted question. A closing quotation mark without an opening one ends a longer quotation."""
+    if _CLOSING_QUOTE.search(text) and len(re.findall(r"[\"\u201c\u201d]", text)) % 2:
+        return True
+    if _TO_THE_CLASS.search(text):
+        return False
+    start = _strip_fillers(text)
+    return _REPORTED.search(text) is not None and not (_WH.search(start) or _AUX_Q.search(start))
+
+
+JOIN_GAP_S = 2.5
+
+
+def _join_cut_questions(questions: list[Question], words: list[AssignedWord]) -> list[Question]:
+    """
+    Put a question back together when a short sound cut it in two.
+
+    "How many of you plan to get your diploma," / "on the blockchain?" was counted twice,
+    because an "um" between the halves had been given to another voice.
+    """
+    out: list[Question] = []
+    for question in questions:
+        before = out[-1] if out else None
+        if (
+            before is not None
+            and before.asker_speaker_id == question.asker_speaker_id
+            and not SENTENCE_END.search(before.text.strip())
+            and 0 <= question.start_s - before.end_s <= JOIN_GAP_S
+            and sum(before.end_s <= w.start_s < question.start_s for w in words) <= 2
+        ):
+            text = f"{before.text} {question.text}"
+            kind, confidence = _question_type(text, before.asker_role)
+            out[-1] = replace(before, text=text, end_s=question.end_s, question_type=kind, confidence=confidence)
+        else:
+            out.append(question)
+    return [replace(q, id=f"Q{i}") for i, q in enumerate(out, start=1)]
 
 
 def _duplicate_question(previous: Question, text: str, start_s: float) -> bool:
@@ -459,4 +523,4 @@ def detect_questions(
             elif role == "student" and len(sent.split()) >= 4:
                 # Long student content turn consumes the open floor.
                 prior_teacher_asked = False
-    return questions
+    return _join_cut_questions(questions, words)

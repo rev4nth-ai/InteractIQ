@@ -12,19 +12,28 @@ from zoneinfo import ZoneInfo
 
 from classroom_analytics import __version__
 from classroom_analytics.constants import SAMPLE_RATE_HZ
+from classroom_analytics.pipeline.accounting import talk_account
 from classroom_analytics.pipeline.asr import Word
 from classroom_analytics.pipeline.embeddings import ECAPA_SOURCE
 from classroom_analytics.pipeline.metrics import (
     ClassroomMetrics,
     build_role_timeline,
     compute_metrics,
+    without_overlaps,
 )
 from classroom_analytics.pipeline.questions import Question, detect_questions
 from classroom_analytics.pipeline.speaker_ids import mentor_id_map, remap_role_map
 from classroom_analytics.pipeline.teacher import TeacherDecision
 from classroom_analytics.pipeline.timeline import SpeakerSegment, speaker_totals
 from classroom_analytics.pipeline.vad import VadSegment
-from classroom_analytics.pipeline.word_assign import AssignedWord, assign_words, keep_sentences_together, voices_without_speech
+from classroom_analytics.pipeline.voice_turns import add_turn_confidence
+from classroom_analytics.pipeline.word_assign import (
+    AssignedWord,
+    assign_words,
+    group_sounds_to_unclear,
+    keep_sentences_together,
+    voices_without_speech,
+)
 
 
 @dataclass
@@ -69,6 +78,9 @@ def run_p4(
     teacher_talk_override_s: float | None = None,
     waveform: Any | None = None,
     sample_rate: int | None = None,
+    voices: dict[str, dict[str, Any]] | None = None,
+    settled: dict[str, Any] | None = None,
+    turn_leads: list[tuple[float, float, float]] | None = None,
 ) -> P4Artifacts:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -95,6 +107,10 @@ def run_p4(
             for s in segs
         ]
         role_map = remap_role_map(role_map, id_map)
+        voices = {
+            id_map.get(spk, spk): {**row, "nearest_voice": id_map.get(row.get("nearest_voice"), row.get("nearest_voice"))}
+            for spk, row in (voices or {}).items()
+        }
         teacher_id = id_map.get(teacher_id, "T")
 
     assigned = assign_words(
@@ -104,6 +120,11 @@ def run_p4(
         teacher_id=teacher_id,
     )
     assigned, segs, words_moved = keep_sentences_together(assigned, segs)
+    assigned, segs = group_sounds_to_unclear(assigned, segs)
+    if any(s.speaker_id == "UNKNOWN" for s in segs):
+        role_map = {**role_map, "UNKNOWN": "unknown"}
+    if not any(s.speaker_id == "SX" for s in segs):
+        role_map.pop("SX", None)
     for voice in voices_without_speech(assigned, segs, role_map):
         role_map = {**role_map, voice: "unassigned"}
         assigned = [replace(w, role="unassigned") if w.speaker_id == voice else w for w in assigned]
@@ -125,7 +146,10 @@ def run_p4(
         segs, role_map, duration_s=duration_s, vad_segments=vad_segments
     )
 
-    totals = speaker_totals(segs)
+    if turn_leads:
+        add_turn_confidence(timeline, turn_leads)
+
+    totals = speaker_totals(without_overlaps(segs, duration_s))
     speakers = [
         {
             "speaker_id": spk,
@@ -133,7 +157,7 @@ def run_p4(
             "total_speech_s": round(totals.get(spk, 0.0), 3),
         }
         for spk in sorted(role_map.keys())
-        if spk != "OVERLAP"
+        if spk not in {"OVERLAP", "UNKNOWN"}
     ]
 
     example_ids = _pick_example_questions(questions)
@@ -217,10 +241,12 @@ def run_p4(
         "words": [_word_json(w) for w in assigned],
         "questions": [q.to_dict() for q in questions],
         "report_examples": {"example_questions": example_ids},
+        "voice_quality": {"voices": voices or {}, "settled_pieces": settled or {}},
     }
     from classroom_analytics.pipeline.participation import build_participation
 
     result["participation"] = build_participation(result)
+    result["accounting"] = talk_account(result)
     speakers_path = out_dir / "speakers.json"
     if speakers_path.is_file():
         try:

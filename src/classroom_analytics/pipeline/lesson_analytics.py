@@ -8,6 +8,7 @@ import unicodedata
 from functools import lru_cache
 from typing import Any
 
+from classroom_analytics.pipeline.lesson_evidence import LEVEL_TEXT, concept_evidence, frequent_terms
 from classroom_analytics.pipeline.turns import text_of, words_by_turn
 
 STOPWORDS = frozenset(
@@ -26,7 +27,7 @@ GENERIC = frozenset(
     student teacher pupil child class classroom lesson learn learning learner understand understanding explain describe
     identify know able use using used make making work working group example question answer today week unit chapter topic
     introduction introduce basic different one two three first second new thing people time way want need part give take
-    show see look find think say said good idea word number name kind point start end next last
+    show see look find think say said mean good idea word number name kind point start end next last
     """.split()
 )
 EXAMPLE_MARKERS = re.compile(
@@ -38,13 +39,41 @@ SENTENCE = re.compile(r"[.!?\u2026\u0964\u061f\uff1f\u3002]+")
 _ENDINGS = ("s", "es", "d", "ed", "ing", "er", "ers", "al", "ly")
 
 
-def analyze_lesson(result: dict[str, Any], lesson: dict[str, Any] | None) -> dict[str, Any]:
+LABELS = ("on_topic", "related", "off_topic", "unclear")
+NOT_CONFIGURED = (
+    "Lesson objectives not configured. Without a topic, objectives, or key concepts there is nothing to compare "
+    "the class with, so no relevance is shown. Add them to see how the class followed the plan."
+)
+DEFINITIONS = {
+    "whole": "All percentages are shares of the time in which the teacher or a student spoke. Silence is left out.",
+    "on_topic": "The turn names a planned topic, objective, or concept, or clearly means one.",
+    "related": "The turn uses words of the plan or comes near its meaning, or it is a student's reply to an on-topic turn.",
+    "off_topic": "Nothing in the turn points to the plan. It can still be useful talk.",
+    "unclear": "Too few words to judge.",
+    "relevance": "On-topic share plus half of the related share.",
+    "coverage": "Planned key concepts that were heard at least once, as a share of all planned key concepts.",
+}
+
+
+def analyze_lesson(
+    result: dict[str, Any], lesson: dict[str, Any] | None, *, meaning: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """
+    Compare the class with the plan.
+
+    ``meaning`` holds what a language model for meanings found, see ``lesson_meaning``. The
+    comparison works without it and then uses words only.
+    """
     lesson = lesson or {}
+    if not is_configured(lesson):
+        return _without_plan(result, lesson)
     concepts = [term for term in _match_terms(lesson) if _key_words(term)]
     coverage_concepts = _coverage_concepts(lesson)
     turns = _turns(result)
     classified = _classify_with_context(turns, concepts, lesson)
-    spoken = [row for row in classified if row["duration_s"] > 0]
+    if meaning:
+        _use_meaning(classified, meaning)
+    spoken = [row for row in classified if row["duration_s"] > 0 and row["role"] in {"teacher", "student"}]
     total_s = sum(row["duration_s"] for row in spoken) or 0.0
     on_topic_s = sum(row["duration_s"] for row in spoken if row["label"] == "on_topic")
     related_s = sum(row["duration_s"] for row in spoken if row["label"] == "related")
@@ -76,7 +105,7 @@ def analyze_lesson(result: dict[str, Any], lesson: dict[str, Any] | None) -> dic
         {
             concept
             for row in spoken
-            for concept in row["matched_concepts"]
+            for concept in row["matched_concepts"]  # a similar meaning is a hint, not proof that it was said
             if concept in coverage_concepts
         }
     )
@@ -87,10 +116,27 @@ def analyze_lesson(result: dict[str, Any], lesson: dict[str, Any] | None) -> dic
         # "Students will understand how plants make food" is about plants and food.
         keys = [key for key in _key_words(objective) if key not in GENERIC]
         hit = bool(keys) and sum(_heard(key, heard) for key in keys) >= math.ceil(2 * len(keys) / 3)
-        objective_hits.append({"objective": objective, "mentioned": hit})
+        best = ((meaning or {}).get("objectives") or {}).get(objective.lower())
+        evidence = _objective_evidence(objective, spoken, best)
+        objective_hits.append({"objective": objective, "mentioned": hit or bool(best and best["passages"]), "evidence": evidence})
+    replies = (result.get("participation") or {}).get("student_responses_to_teacher_questions") or []
+
+    def names_it(concept: str, text: str) -> bool:
+        return any(mentions(concept, set(sentence)) for sentence in sentences_of(text))
+
+    evidence_for = coverage_concepts or [term for term in concepts if term not in {o.lower() for o in objectives}]
     relevance = round(100.0 * (on_topic_s + 0.5 * related_s) / total_s, 2) if total_s else None
     return {
-        "method": "lexical_lesson_alignment",
+        "method": "words_and_meaning" if meaning else "lexical_lesson_alignment",
+        "status": "configured",
+        "definitions": DEFINITIONS,
+        "judged_speech_s": round(total_s, 3),
+        "shares_pct": {
+            label: round(100 * seconds / total_s, 1) if total_s else None
+            for label, seconds in zip(LABELS, (on_topic_s, related_s, off_topic_s, unclear_s))
+        },
+        "concept_evidence": concept_evidence(evidence_for, spoken, questions, replies, names_it),
+        "level_text": LEVEL_TEXT,
         "disclaimer": (
             "These scores measure transcript alignment with the teacher-provided lesson terms. "
             "They are not proof of learning, teaching quality, or student ability."
@@ -102,7 +148,7 @@ def analyze_lesson(result: dict[str, Any], lesson: dict[str, Any] | None) -> dic
             "learning_objectives": objectives,
             "key_concepts": concepts,
         },
-        "has_lesson_context": bool(concepts or objectives or lesson.get("topic") or lesson.get("subject")),
+        "has_lesson_context": True,
         "lesson_relevance_pct": relevance,
         "on_topic_s": round(on_topic_s, 3),
         "related_s": round(related_s, 3),
@@ -134,6 +180,82 @@ def analyze_lesson(result: dict[str, Any], lesson: dict[str, Any] | None) -> dic
         "topic_breakdown": _topic_breakdown(classified),
         "segments": classified,
     }
+
+
+def is_configured(lesson: dict[str, Any]) -> bool:
+    """Whether the plan holds anything a class can be compared with. A subject alone is too broad."""
+    return bool(
+        any(str(lesson.get(key) or "").strip() for key in ("topic", "lesson_title", "syllabus_text"))
+        or any(str(item).strip() for key in ("learning_objectives", "key_concepts") for item in lesson.get(key) or [])
+    )
+
+
+def _without_plan(result: dict[str, Any], lesson: dict[str, Any]) -> dict[str, Any]:
+    """No plan is not the same as nothing on topic, so every score is empty instead of zero."""
+    turns = _turns(result)
+    said = [sentence for turn in turns if turn["role"] in {"teacher", "student"} for sentence in sentences_of(turn["text"])]
+    unjudged = {"label": "unclear", "matched_concepts": [], "confidence": 0.0, "evidence": "No lesson terms were provided.", "reason": None, "example": False}
+    empty = dict.fromkeys(
+        ("lesson_relevance_pct", "on_topic_s", "related_s", "off_topic_s", "unclear_s", "concept_coverage_pct", "teacher_content_coverage_s", "student_academic_participation_s")
+    )
+    return {
+        "method": "none",
+        "status": "not_configured",
+        "status_text": NOT_CONFIGURED,
+        "definitions": DEFINITIONS,
+        "disclaimer": NOT_CONFIGURED,
+        "lesson": {"subject": lesson.get("subject"), "lesson_title": None, "topic": None, "learning_objectives": [], "key_concepts": []},
+        "has_lesson_context": False,
+        **empty,
+        "shares_pct": dict.fromkeys(LABELS),
+        "frequent_terms": frequent_terms([[fold(t) for t in sentence] for sentence in said], STOPWORDS | GENERIC),
+        "relevant_student_questions": [],
+        "covered_concepts": [],
+        "missing_concepts": [],
+        "coverage_concepts": [],
+        "concept_evidence": [],
+        "level_text": LEVEL_TEXT,
+        "objective_coverage": [],
+        "off_topic_segments": [],
+        "topic_breakdown": [],
+        "segments": [{**turn, **unjudged} for turn in turns],
+    }
+
+
+def _use_meaning(classified: list[dict[str, Any]], meaning: dict[str, Any]) -> None:
+    """Raise a turn whose words miss the plan when its passage clearly means it. Never lower one."""
+    passages = meaning.get("passages") or []
+    for row in classified:
+        middle = 0.5 * (row["start_s"] + row["end_s"])
+        passage = next((p for p in passages if p["start_s"] <= middle <= p["end_s"]), None)
+        if passage is None:
+            continue
+        if passage.get("concepts"):
+            row["meant_concepts"] = list(passage["concepts"])
+        level = passage.get("level")
+        if row["label"] in {"off_topic", "related"} and level in {"on_topic", "related"} and (level, row["label"]) != ("related", "related"):
+            if len(row["text"].split()) < 4 and level == "on_topic":
+                level = "related"
+            row["label"] = level
+            row["confidence"] = 0.6 if level == "on_topic" else 0.45
+            row["evidence"] = row["reason"] = f"Its meaning is close to: {passage['closest']}."
+
+
+def _objective_evidence(objective: str, spoken: list[dict[str, Any]], best: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Up to three moments that support an objective, those with most of its words first."""
+    keys = [key for key in _key_words(objective) if key not in GENERIC]
+    found = []
+    for row in spoken:
+        words = {token for sentence in sentences_of(row["text"]) for token in sentence}
+        held = [key for key in keys if _heard(key, words)]
+        if held and len(held) >= math.ceil(len(keys) / 2):
+            found.append((len(held), row["duration_s"], row, f"words: {', '.join(held)}"))
+    found.sort(key=lambda item: (-item[0], -item[1]))
+    chosen = [{"start_s": row["start_s"], "role": row["role"], "text": " ".join(row["text"].split()[:30]), "why": why} for _, _, row, why in found[:3]]
+    for passage in (best or {}).get("passages") or []:
+        if len(chosen) < 3 and all(abs(passage["start_s"] - c["start_s"]) > 30 for c in chosen):
+            chosen.append({"start_s": passage["start_s"], "role": None, "text": passage["text"], "why": "similar meaning"})
+    return sorted(chosen, key=lambda c: c["start_s"])
 
 
 def _coverage_concepts(lesson: dict[str, Any]) -> list[str]:

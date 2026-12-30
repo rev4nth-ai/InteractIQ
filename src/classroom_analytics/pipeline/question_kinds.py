@@ -57,11 +57,72 @@ _YES_NO = re.compile(
 )
 
 
-def kind_of(text: str) -> str:
-    """One of ``KINDS`` for the last question in ``text``."""
+PURPOSE_TEXT = {
+    "teacher_knowledge_check": "teacher checks a fact or an answer",
+    "teacher_conceptual": "teacher asks why, how, or to use an idea",
+    "teacher_clarification": "teacher asks a student to say more or repeat",
+    "teacher_rhetorical": "teacher expects no answer",
+    "student_clarification": "student wants something explained or confirmed",
+    "student_conceptual": "student asks why, how, or what if",
+    "student_discussion": "student puts a point to the class",
+    "administrative": "running the class, not the lesson",
+    "uncertain": "not clear from the words",
+}
+# "How many of you ..." and "Can you hear me?" keep a class going.
+_ADMINISTRATIVE = re.compile(
+    r"\b(?:how many (?:of you|people|students|hands)|raise your hand|can (?:you|everyone|everybody) (?:hear|see) (?:me|us|this|that|it|the screen)|who wants|any (?:questions?|more questions?|other questions?|volunteers?|thoughts?|comments?)|"
+    r"(?:did|have|has) (?:you|everyone|everybody|anyone|anybody|somebody)(?: guys| all)? (?:get|got|finish|finished|bring|sign|signed|submit|submitted|read|do the reading)|"
+    r"(?:you|everybody|everyone) ready|do you (?:have|want|need) (?:a|to|another|some|any) (?:question|copy|minute|break|ask|say something|add)|(?:was|is) there (?:a|another) question|did you have a question|^questions?\b|what(?:'s| is) your (?:question|name)|"
+    r"what time|when is (?:the|this|it) (?:due|exam|test|deadline)|shall we (?:start|begin|move on)|should we (?:start|begin|move on)|you want to\b|move on|see a message)",
+    re.I,
+)
+_CLARIFYING = re.compile(
+    r"\b(?:you mean|(?:do|did) you mean|what do you mean|are you saying|(?:is|was) that what|you(?:'re| are) saying|say (?:that|it) again|can you (?:repeat|say|explain|clarify|elaborate|expand)|could you (?:repeat|say|explain|clarify|elaborate|expand)|"
+    r"does (?:that|this|it) mean|so (?:is|are|does|do) (?:that|this|it|they|we)\b|is (?:that|this|it) (?:right|correct|true|the same)|what(?:'s| is| was) that|(?:did|do) i (?:understand|get)|i (?:didn't|don't|did not|do not) (?:understand|get|follow)|"
+    r"wait,? (?:so|you|is|are|what)|what did (?:you|he|she|they) say|say more|tell (?:me|us) more|you think you|who(?:'s| is) saying)\b|^(?:sorry|pardon|what|huh)$",
+    re.I,
+)
+_DISCUSSION = re.compile(
+    r"\b(?:isn't|aren't|doesn't|don't|didn't|wouldn't|shouldn't|couldn't|can't|won't|wasn't) (?:it|that|this|they|we|you|there|the)\b|\b(?:what about|how about|but what|what if|but how|but why|but isn't|do(?:n't)? (?:you|we) think|should we|shouldn't we)\b",
+    re.I,
+)
+
+
+def purpose_of(text: str, role: str, question_type: str = "") -> str:
+    """
+    One of ``PURPOSE_TEXT``: what the question is for, judged by its words and who asked.
+
+    When the words do not settle it, the answer is "uncertain".
+    """
+    if role not in {"teacher", "student"}:
+        return "uncertain"
+    if question_type in {"rhetorical", "reported"}:
+        return "teacher_rhetorical" if role == "teacher" else "student_discussion"
+    said = _said(text)
+    if _ADMINISTRATIVE.search(said):
+        return "administrative"
+    if _CLARIFYING.search(said):
+        return f"{role}_clarification"
+    kind = kind_of(text)
+    if role == "student" and _DISCUSSION.search(said):
+        return "student_discussion"
+    if kind in {"understanding", "application"}:
+        return f"{role}_conceptual"
+    if kind == "recall":
+        return "teacher_knowledge_check" if role == "teacher" else "student_clarification"
+    return "uncertain"
+
+
+def _said(text: str) -> str:
+    """The last question in ``text`` without hesitations, repeats, and an opening such as "so" or "well"."""
     asked = [part.strip() for part in re.split(r"(?<=[.!?])[\"']?\s+", text.strip()) if part.strip()]
     said = re.sub(r"[?.!\"]+$", "", asked[-1] if asked else "").strip()
-    said = _LEAD.sub("", _REPEAT.sub(r"\1", re.sub(r",? \b(?:uh|um|er)\b,?", "", f" {said}").strip()))
+    return _LEAD.sub("", _REPEAT.sub(r"\1", re.sub(r",? \b(?:uh|um|er)\b,?", "", f" {said}").strip()))
+
+
+def kind_of(text: str) -> str:
+    """One of ``KINDS`` for the last question in ``text``."""
+    said = _said(text)
     if _CLASS_TALK.search(said):
         return "other"
     inner = _ASKING.sub("", said)

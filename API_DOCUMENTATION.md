@@ -96,7 +96,8 @@ Uploading and analysing need `consent_recording: true`. Video is analysed only w
 | GET | `/sessions/{id}/report.pdf`, `/sessions/{id}/report.md` | The same report as a file |
 | GET | `/sessions/{id}/transcript`, `/speakers`, `/lesson`, `/video` | One part of it |
 | GET | `/sessions/{id}/audio?start_s=10&end_s=20` | Up to 60 seconds of the class as WAV |
-| POST | `/sessions/{id}/speaker-corrections` | Correct who spoke |
+| POST | `/sessions/{id}/lesson` | Set or change the lesson plan of a finished class. The recording is not analysed again |
+| POST | `/sessions/{id}/speaker-corrections` | Correct voices, text, questions, and replies |
 | GET | `/compare?left_id=&right_id=` | Two sessions side by side |
 
 ```json
@@ -109,9 +110,31 @@ Uploading and analysing need `consent_recording: true`. Video is analysed only w
 }
 ```
 
-Each counted question carries a `kind`: `recall`, `understanding`, `application`, or `other`, judged by its wording.
+Each counted question carries a `kind`: `recall`, `understanding`, `application`, or `other`, judged by its wording. Every question also has a `purpose`, one of nine, such as `teacher_knowledge_check` or `administrative`. A `question_type` of `rhetorical`, `reported` (quoted in a story), or `rejected` (by a person) is listed but not counted.
 
-Actions are `set_role`, `merge`, `relabel`, `reassign_turn`, `mark_uncertain`, and `update`. The automated result is never rewritten: corrections are kept in a log, and every number is worked out again from it. `"replace": true` replaces the log, and an empty list with it restores the automated result.
+Actions for words and questions:
+
+| Action | Fields |
+|---|---|
+| `edit_text` | `start_s`, `end_s`, `text`: what was said in this part |
+| `set_question` | `question_id`, `verdict` (`confirmed` or `rejected`), and optionally `purpose` |
+| `add_question` | `speaker_id`, `start_s`, `end_s`, `text` |
+| `set_reply` | `question_id`, `reply` (`replied` or `no_reply`) |
+
+Parts of the report added on 30 December 2026:
+
+| Key | Content |
+|---|---|
+| `accounting` | Seconds of teacher, student, other voices, overlap, unnamed speech, and silence. `consistent` is false when any figure of the report disagrees, and `disagreements` lists them |
+| `timeline[].confidence`, `.certainty` | How often turns like this one had the right role in tests on public classes |
+| `speaker_intelligence.profiles[].doubts` | Reasons to check a voice by ear |
+| `participation.question_outcomes`, `.exchanges`, `.activity` | What followed each teacher question, who spoke after whom, who spoke when |
+| `lesson_analytics.status` | `not_configured` when no topic, objective, or concept was given. All scores are then `null`, not zero |
+| `lesson_analytics.concept_evidence` | For each concept: said, explained, discussed, asked about, used in a reply, with times and quotes |
+
+The body of `POST /sessions/{id}/lesson` has `subject`, `lesson_title`, `topic`, `learning_objectives`, `key_concepts`, and `syllabus_text`. The answer says in `comparing_meaning` whether the comparison by meaning is still running; `GET /sessions/{id}/lesson` tells when it is done.
+
+Actions for voices are `set_role`, `merge`, `relabel`, `reassign_turn`, `mark_uncertain`, and `update`. The automated result is never rewritten: corrections are kept in a log, and every number is worked out again from it. `"replace": true` replaces the log, and an empty list with it restores the automated result.
 
 ## Annotation and measured accuracy
 

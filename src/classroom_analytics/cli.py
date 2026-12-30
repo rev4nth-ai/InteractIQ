@@ -397,6 +397,7 @@ def analyze(
             f"(--teacher-rule {teacher_rule})"
         )
         teacher_talk_override_s = None
+        settled = None
         if resolved_diar == "teacher_first":
             from classroom_analytics.pipeline.teacher_first import run_teacher_first
 
@@ -484,8 +485,13 @@ def analyze(
                 teacher_rule=teacher_rule,  # type: ignore[arg-type]
                 labels_dir=labels_dir,
             )
-            p2_segments = p2.segments
-            p3_decision = p3.decision
+            from classroom_analytics.pipeline.p3 import settle_voices
+
+            settled = settle_voices(
+                p2.embeddings if speaker_count == "auto" else None, p2.windows, p2.clustering.labels, p2.segments, p3.decision, duration_s=p1_audio.duration_s
+            )
+            p2_segments = settled.segments
+            p3_decision = settled.decision
             t3 = Table(title="P3 artifacts")
             t3.add_column("Item")
             t3.add_column("Value")
@@ -544,6 +550,9 @@ def analyze(
             pipeline_wall_s=pipeline_wall_s,
             stage_timings_s=stage_timings,
             teacher_talk_override_s=teacher_talk_override_s,
+            voices=settled.voices if settled else None,
+            settled=settled.info if settled else None,
+            turn_leads=settled.leads if settled else None,
         )
         t4 = Table(title="P4 artifacts")
         t4.add_column("Item")
@@ -662,6 +671,22 @@ def score_transcript_cmd(
     reference = parse_reference(transcript.read_text(encoding="utf-8"), teachers=teacher, students=student)
     scores = score_transcript(json.loads(result_json.read_text(encoding="utf-8")), reference, start_s=start_s, end_s=end_s)
     typer.echo(json.dumps(scores, indent=2, ensure_ascii=False))
+
+
+@app.command("benchmark")
+def benchmark_cmd(
+    manifest: Path = typer.Argument(..., exists=True, dir_okay=False, help="JSON list of results with their transcripts or annotations."),
+    out: Optional[Path] = typer.Option(None, "--out", "-o", help="Write the full scores here. The totals are always printed."),
+) -> None:
+    """Score several recordings against human transcripts or annotations and add the counts up."""
+    import json
+
+    from classroom_analytics.pipeline.benchmark import run_benchmark
+
+    scores = run_benchmark(manifest)
+    if out is not None:
+        out.write_text(json.dumps(scores, indent=2, ensure_ascii=False), encoding="utf-8")
+    typer.echo(json.dumps({key: scores[key] for key in ("note", "human_verified_classes", "against_transcripts")}, indent=2, ensure_ascii=False))
 
 
 @app.command("score-annotation")

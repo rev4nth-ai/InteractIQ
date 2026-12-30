@@ -76,13 +76,13 @@ flowchart TB
 | Find speech | Silero VAD, then a second search for quiet speech | `vad.py`, `speech_recovery.py` |
 | Transcribe | 28 s pieces that overlap by 4 s and are joined in the middle. Skipped speech is heard twice more and kept only if both passes agree | `asr.py` |
 | Voice prints | ECAPA on 1.5 s windows every 0.75 s. Uses the matrix units (AMX) of newer Intel server processors | `embeddings.py`, `../runtime.py` |
-| Group voices | Own average-linkage clustering with an automatic number of voices | `clustering.py` |
+| Group voices | Own average-linkage clustering with an automatic number of voices, checked again by whole turns. Short sounds that fit nobody stay unclear | `clustering.py`, `voice_turns.py` |
 | Choose the teacher | Share of talk, share of exchanges, and questions asked. "Unsure" when the clues disagree | `teacher.py` |
 | Teacher microphone | Optional. The voice closest to it is the teacher, confirmed by voice print | `../api/speaker_review.py` |
 | Words to voices | By time, then each sentence stays with one voice | `word_assign.py` |
-| Questions | Fixed rules. What a question asks for is judged by its wording | `questions.py`, `question_kinds.py`, `turns.py` |
-| Numbers | Shares that add up to 100%, waiting time from word to word | `metrics.py`, `participation.py` |
-| Lesson | Planned terms and objectives compared with what was said | `lesson_analytics.py` |
+| Questions | Fixed rules. What a question asks for is judged by its wording, and every teacher question gets one outcome | `questions.py`, `question_kinds.py`, `replies.py` |
+| Numbers | One account of every second, waiting time from word to word | `accounting.py`, `metrics.py`, `participation.py` |
+| Lesson | Planned terms and objectives compared with what was said, by words and by meaning. The plan can be added after the class | `lesson_analytics.py`, `lesson_evidence.py`, `../api/lesson_meaning.py` |
 | Video | People in view and possible hand raises from body points (RTMO-s). No face recognition | `video_intel.py`, `hand_raise.py` |
 
 ### Corrections and accuracy

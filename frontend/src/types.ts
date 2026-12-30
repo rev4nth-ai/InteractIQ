@@ -45,6 +45,8 @@ export interface Session {
     clip_fraction?: number;
     clipping_warning?: boolean;
   } | null;
+  /** Only with a report, because it can be long. */
+  syllabus_text?: string | null;
   source_type?: string | null;
   source_platform?: string | null;
   source_url?: string | null;
@@ -77,6 +79,9 @@ export interface TimelineTurn {
   end_s: number;
   speaker_id: string | null;
   role: "teacher" | "student" | "silence" | string;
+  /** How often turns like this one had the right role in tests on public classes. */
+  confidence?: number;
+  certainty?: "clear" | "likely" | "weak";
 }
 
 export interface Word {
@@ -96,7 +101,10 @@ export interface Question {
   question_type?: string;
   /** What it asks for, judged by its wording. Missing for check-ins such as "…, right?". */
   kind?: "recall" | "understanding" | "application" | "other";
-  confidence?: number;
+  /** What it is for, for example teacher_knowledge_check. Judged by its wording or chosen by a person. */
+  purpose?: string;
+  review?: "confirmed" | "rejected" | "added";
+  confidence?: number | null;
   text: string;
   start_s: number;
   end_s: number;
@@ -159,21 +167,39 @@ export interface AnalyticsResult {
       talk_s: number;
       turn_count: number;
       uncertain: boolean;
+      /** Why this voice should be checked by ear. Empty when nothing stood out. */
+      doubts?: string[];
     }>;
     overlap_turns: Array<{ start_s: number; end_s: number; speaker_id?: string | null }>;
     notes: string[];
   };
   lesson_analytics?: {
     has_lesson_context: boolean;
+    method?: string;
+    /** Every score is null when no plan was given. Null is not zero. */
     lesson_relevance_pct: number | null;
-    on_topic_s: number;
-    related_s: number;
-    off_topic_s: number;
-    unclear_s: number;
+    on_topic_s: number | null;
+    related_s: number | null;
+    off_topic_s: number | null;
+    unclear_s: number | null;
+    shares_pct?: Record<"on_topic" | "related" | "off_topic" | "unclear", number | null>;
+    judged_speech_s?: number;
+    definitions?: Record<string, string>;
+    level_text?: Record<string, string>;
+    frequent_terms?: Array<{ term: string; times: number }>;
+    concept_evidence?: Array<{
+      concept: string;
+      levels: Record<string, boolean>;
+      turns: number;
+      speech_s: number;
+      question_count: number;
+      similar_at_s?: number[];
+      quotes: Array<{ start_s: number; role: string; text: string }>;
+    }>;
     concept_coverage_pct: number | null;
     practical_example_count: number;
-    teacher_content_coverage_s: number;
-    student_academic_participation_s: number;
+    teacher_content_coverage_s: number | null;
+    student_academic_participation_s: number | null;
     disclaimer: string;
     topic_breakdown?: Array<{ label: string; duration_s: number }>;
     segments?: Array<{
@@ -184,7 +210,7 @@ export interface AnalyticsResult {
       evidence: string;
       confidence?: number;
     }>;
-    objective_coverage?: Array<{ objective: string; mentioned: boolean }>;
+    objective_coverage?: Array<{ objective: string; mentioned: boolean; evidence?: Array<{ start_s: number; role: string | null; text: string; why: string }> }>;
     covered_concepts?: string[];
     missing_concepts?: string[];
   };
@@ -204,6 +230,14 @@ export interface AnalyticsResult {
     };
     disclaimer?: string;
   };
+  accounting?: {
+    recording_s: number;
+    accounted_s: number;
+    parts_s: Record<string, number>;
+    parts_pct: Record<string, number>;
+    consistent: boolean;
+    disagreements: Array<{ name: string; shown_s: number; timeline_s: number }>;
+  };
   participation?: {
     disclaimer: string;
     speakers: Array<{
@@ -215,9 +249,31 @@ export interface AnalyticsResult {
       short_responses: number;
       long_responses: number;
       participation_share: number;
+      longest_turn_s?: number;
+      shortest_turn_s?: number;
+      talk_pct_of_recording?: number | null;
+      questions_asked?: number;
+      replies_to_teacher?: number;
+      patterns?: string[];
     }>;
-    student_responses_to_teacher_questions: Array<{ question_id?: string; response_speaker_id?: string; gap_s?: number }>;
-    unanswered_teacher_questions: Array<{ question_id?: string; text?: string; start_s?: number }>;
+    pattern_text?: Record<string, string>;
+    outcome_text?: Record<string, string>;
+    /** Seconds each voice spoke in equal parts of the class. */
+    activity?: { part_s: number; voices: Record<string, number[]> };
+    exchanges?: { teacher_to_student: number; student_to_teacher: number; student_to_student: number; pairs: Array<{ from: string; to: string; count: number }> };
+    question_outcomes?: Record<string, number>;
+    reply_window_s?: number;
+    teacher_questions?: number;
+    student_responses_to_teacher_questions: Array<{
+      question_id?: string;
+      response_speaker_id?: string | null;
+      response_speaker_ids?: string[];
+      gap_s?: number;
+      outcome?: string;
+      certainty?: "clear" | "likely" | "weak" | "confirmed" | null;
+    }>;
+    unanswered_teacher_questions: Array<{ question_id?: string; text?: string; start_s?: number; outcome?: string }>;
+    questions_followed_by_another?: Array<{ question_id?: string }>;
     possible_interruptions: Array<{ start_s?: number; from_speaker_id?: string; to_speaker_id?: string }>;
     uncertain_word_count: number;
     uncertain_s?: number;

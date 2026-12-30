@@ -43,7 +43,7 @@ export function transcriptTurns(timeline: TimelineTurn[], words: Word[]): Transc
   const out: TranscriptTurn[] = [];
   speech.forEach((turn, index) => {
     const text = groups[index].map((word) => word.text).join(" ");
-    const review = !text || groups[index].some((word) => word.speaker_id === "UNKNOWN" || word.role === "unknown");
+    const review = !text || turn.certainty === "weak" || groups[index].some((word) => word.speaker_id === "UNKNOWN" || word.role === "unknown");
     const last = out[out.length - 1];
     if (last && last.speakerId === (turn.speaker_id ?? "—") && turn.end_s - last.start <= 60) {
       last.end = turn.end_s;

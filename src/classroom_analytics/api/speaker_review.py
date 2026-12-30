@@ -93,11 +93,25 @@ def review_result(
         review["role_uncertain"] = True
         review["separation_uncertain"] = True
     else:
-        review["notes"].append(
-            "Microphone matching was not confident enough to override the pipeline teacher assignment."
-        )
+        review["notes"].append(_why_not_matched(match))
         review["role_uncertain"] = True
     return _attach(reviewed, review)
+
+
+def _why_not_matched(match: dict[str, Any]) -> str:
+    """Say what was wrong with the microphone, so the next class can do better."""
+    kept = "The automatic choice of the teacher was kept."
+    state = match.get("teacher_reference")
+    if state == "insufficient_overlap":
+        return f"The teacher microphone recording and the class have too little speech in common. {kept}"
+    if match.get("teacher_mic_silent"):
+        return f"The teacher microphone was almost silent during the class. Check that it is not muted and that the right microphone is chosen. {kept}"
+    if match.get("teacher_match_similarity") is not None:
+        return (
+            f"The teacher microphone did not hold the voice that speaks in the class recording (similarity {match['teacher_match_similarity']:.2f}, "
+            f"at least {MIN_SIMILARITY} is needed). This happens when the teacher speaks in a video or far from that microphone. {kept}"
+        )
+    return f"No voice was clearly closer to the teacher microphone than the others. {kept}"
 
 
 def _match_in_child(mixed_wav: Path, mic_wav: Path, timeline: list[dict[str, Any]], speakers: list[dict[str, Any]]) -> dict[str, Any]:
@@ -173,6 +187,7 @@ def closest_voice(windows: list[dict[str, Any]], closeness: Sequence[float]) -> 
     return {
         **answer,
         "teacher_reference": "closest" if heard else "uncertain",
+        "teacher_mic_silent": level <= UNHEARD_DB,
         "teacher_match_speaker_id": voice if heard else None,
         "teacher_match_closer_by_db": None if lead is None else round(lead, 1),
         "teacher_match_windows": len(by_voice[voice]),

@@ -5,9 +5,11 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 
+from classroom_analytics.pipeline.accounting import union_s
 from classroom_analytics.pipeline.questions import Question
 from classroom_analytics.pipeline.timeline import SpeakerSegment, speaker_totals
-from classroom_analytics.pipeline.turns import find_reply, is_counted_question, speaking_spans
+from classroom_analytics.pipeline.replies import REPLIED, link_replies
+from classroom_analytics.pipeline.turns import is_counted_question, speaking_spans
 from classroom_analytics.pipeline.vad import VadSegment
 
 
@@ -50,6 +52,12 @@ def _clip_overlap_merge(segments: list[SpeakerSegment]) -> list[SpeakerSegment]:
     return out
 
 
+def without_overlaps(segments: list[SpeakerSegment], duration_s: float) -> list[SpeakerSegment]:
+    """The timeline as it is shown: no second is given to two voices or lies after the end."""
+    inside = [SpeakerSegment(s.speaker_id, max(0.0, s.start_s), min(duration_s, s.end_s)) for s in segments]
+    return [s for s in _clip_overlap_merge([s for s in inside if s.end_s > s.start_s]) if s.end_s > s.start_s]
+
+
 def longest_teacher_stretch(
     segments: list[SpeakerSegment],
     teacher_id: str,
@@ -84,23 +92,19 @@ def compute_wait_times(
     """
     Average wait before a student replies, and how many questions got no reply.
 
-    Both use ``find_reply``, the same rule as the participation section. ``words`` are
-    ``(start_s, end_s, speaker_id)``.
+    Both use ``link_replies``, the same rule as the participation section. ``words`` are
+    ``(start_s, end_s, speaker_id)``. A question that the teacher followed at once with
+    another one is not "without a reply": the class answers the last of them.
     """
 
     def spoken(rows: Iterable[tuple[float, float, str | None]]) -> list[tuple[float, float, str, str | None]]:
         return [(start, end, role_map.get(str(voice), "unknown"), voice) for start, end, voice in rows]
 
     spans = speaking_spans(spoken((s.start_s, s.end_s, s.speaker_id) for s in segments), spoken(words))
-    waits: list[float] = []
-    unanswered = 0
-    for q in questions:
-        if q.asker_role != "teacher" or not is_counted_question(q.question_type):
-            continue
-        reply, wait = find_reply(q.end_s, spans)
-        unanswered += reply is None
-        if wait is not None:
-            waits.append(wait)
+    asked = sorted((q.start_s, q.end_s) for q in questions if q.asker_role == "teacher" and is_counted_question(q.question_type))
+    links = link_replies(asked, spans)
+    waits = [link["wait_s"] for link in links if link["wait_s"] is not None]
+    unanswered = sum(link["outcome"] not in REPLIED and link["outcome"] != "asked_again" for link in links)
     return (sum(waits) / len(waits) if waits else None), unanswered, waits
 
 
@@ -125,7 +129,7 @@ def compute_metrics(
     gap_tol_s: float = 0.5,
     words: Iterable[tuple[float, float, str | None]] = (),
 ) -> ClassroomMetrics:
-    segs = _clip_overlap_merge(segments)
+    segs = without_overlaps(segments, duration_s)
     totals = speaker_totals(segs)
 
     teacher_id = next((s for s, r in role_map.items() if r == "teacher"), None)
@@ -133,30 +137,21 @@ def compute_metrics(
     student_s = sum(
         dur for spk, dur in totals.items() if role_map.get(spk) == "student"
     )
-    uncertain_s = sum(
-        dur
-        for spk, dur in totals.items()
-        if spk == "OVERLAP" or role_map.get(spk) in {"unknown", "unassigned"}
-    )
 
-    if silence_s is not None:
-        silence_s = max(0.0, min(float(silence_s), duration_s))
-    elif vad_segments is not None:
-        silence_s = silence_from_vad(vad_segments, duration_s)
-    else:
-        silence_s = max(0.0, duration_s - teacher_s - student_s - uncertain_s)
-
-    # Re-normalize percentages to sum ~100 using duration
+    # Talk time is what the timeline shows, second for second. It used to be scaled to fit the
+    # speech detector, which bridges pauses differently, and then the summary disagreed with
+    # the table of speakers. Silence is now the time that neither of them calls speech, and
+    # detected speech without a voice is uncertain, so the parts always add up.
     dur = duration_s if duration_s > 0 else 1.0
-    # Silence comes from speech detection. The other parts share what is left, and speech
-    # that no speaker window covers is unassigned, so the parts always add up.
-    talk_budget = max(0.0, dur - silence_s)
-    talk = teacher_s + student_s + uncertain_s
-    if talk > talk_budget > 0:
-        scale = talk_budget / talk
-        teacher_s *= scale
-        student_s *= scale
-    uncertain_s = max(0.0, talk_budget - teacher_s - student_s)
+    quiet = max(0.0, duration_s - sum(totals.values()))
+    if silence_s is not None:
+        silence_s = max(0.0, min(float(silence_s), quiet))
+    elif vad_segments is not None:
+        spans = [(s.start_s, s.end_s) for s in segs] + [(s.start_s, s.end_s) for s in vad_segments]
+        silence_s = max(0.0, duration_s - union_s(spans, duration_s))
+    else:
+        silence_s = quiet
+    uncertain_s = max(0.0, duration_s - teacher_s - student_s - silence_s)
 
     teacher_pct = 100.0 * teacher_s / dur
     student_pct = 100.0 * student_s / dur
@@ -165,7 +160,7 @@ def compute_metrics(
     distinct_students = sum(
         1
         for spk, role in role_map.items()
-        if role == "student" and totals.get(spk, 0.0) >= min_student_s
+        if role == "student" and spk != "SX" and totals.get(spk, 0.0) >= min_student_s
     )
 
     counted = [q for q in questions if is_counted_question(q.question_type)]
@@ -205,7 +200,7 @@ def build_role_timeline(
 ) -> list[dict]:
     """Timeline rows with teacher/student/silence for provisional JSON."""
     rows: list[dict] = []
-    segs = _clip_overlap_merge(segments)
+    segs = without_overlaps(segments, duration_s)
     cursor = 0.0
     for seg in sorted(segs, key=lambda s: s.start_s):
         if seg.start_s > cursor:

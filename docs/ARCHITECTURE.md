@@ -40,10 +40,16 @@ Everything that opens a file from a user, or loads a large model, runs in its ow
 | Voice prints | SpeechBrain ECAPA on 1.5 s windows every 0.75 s. Uses the matrix units of newer Intel servers when present | `embeddings.py`, `runtime.py` |
 | Group voices | Own average-linkage clustering, automatic number of voices | `clustering.py` |
 | Take mixed groups apart | A group that holds two steady, different voices is split. Single windows move to the nearest voice | `clustering.py` |
+| Check groups by whole turns | A group whose turns do not sound like one person is split again. This matters in long classes | `voice_turns.py` |
 | Choose the teacher | Share of talk, share of exchanges, and questions asked. Unsure when they disagree | `teacher.py` |
+| Settle short pieces | Groups of short sounds are dissolved. Each piece joins a voice it clearly fits, stays with "students not told apart" (`SX`), or is unclear (`UNKNOWN`). Every turn gets a measured confidence | `voice_turns.py`, `p3.py` |
 | Words to voices | By time, then each sentence is kept with one voice. Sound without words is not counted as a speaker | `word_assign.py` |
 | Questions and replies | Text rules on whole turns. Check-ins such as "right?" are listed but not counted. What a question asks for is judged by its wording | `questions.py`, `turns.py`, `question_kinds.py` |
-| Numbers | Shares that add up to 100%, waiting time from word times | `metrics.py`, `participation.py` |
+| Replies | One outcome for each teacher question: answered, answered later, several students, overlapping, asked again, teacher went on, or nothing heard | `replies.py` |
+| Numbers | One account of every second, waiting time from word times | `accounting.py`, `metrics.py`, `participation.py` |
+| Lesson | Plan against words, then by meaning with the local embedding model when no recording waits | `lesson_analytics.py`, `lesson_evidence.py`, `../api/lesson_meaning.py` |
+
+Report sections are rebuilt each time a report is opened (0.3 s for 72 minutes), from the stored predictions, corrections, and lesson plan. Stored files are not changed by that.
 
 ## Code map
 

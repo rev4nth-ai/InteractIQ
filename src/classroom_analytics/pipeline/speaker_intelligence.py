@@ -6,6 +6,7 @@ from typing import Any
 
 from classroom_analytics.pipeline.role_metrics import is_speaker, sync_roles
 from classroom_analytics.pipeline.turns import spoken_turns
+from classroom_analytics.pipeline.word_corrections import QUESTION_ACTIONS, correct_question, edit_text
 
 
 def build_speaker_intelligence(result: dict[str, Any]) -> dict[str, Any]:
@@ -15,6 +16,7 @@ def build_speaker_intelligence(result: dict[str, Any]) -> dict[str, Any]:
     duration = float((result.get("meta") or {}).get("duration_s") or 0.0)
     labels = anonymous_labels(speakers)
     all_turns = spoken_turns(timeline)
+    quality = (result.get("voice_quality") or {}).get("voices") or {}
     profiles = []
     for speaker in speakers:
         speaker_id = str(speaker.get("speaker_id"))
@@ -26,6 +28,7 @@ def build_speaker_intelligence(result: dict[str, Any]) -> dict[str, Any]:
             for word in words
             if word.get("speaker_id") == speaker_id and word.get("overlap_speakers")
         ]
+        doubts = _doubts(speaker_id, str(speaker.get("role")), speech_s, len(turns), quality, labels, [r for r in timeline if r.get("speaker_id") == speaker_id])
         profiles.append(
             {
                 "speaker_id": speaker_id,
@@ -38,11 +41,10 @@ def build_speaker_intelligence(result: dict[str, Any]) -> dict[str, Any]:
                 "turn_count": len(turns),
                 "short_turn_count": len(short_turns),
                 "overlap_word_count": len(overlap_words),
-                "uncertain": bool(
-                    short_turns
-                    or overlap_words
-                    or (result.get("speaker_review") or {}).get("separation_uncertain")
-                ),
+                "doubts": doubts or [],
+                "uncertain": bool(doubts)
+                if doubts is not None
+                else bool(short_turns or overlap_words or (result.get("speaker_review") or {}).get("separation_uncertain")),
             }
         )
     overlap_turns = _overlap_turns(words)
@@ -75,6 +77,43 @@ def build_speaker_intelligence(result: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+LITTLE_SPEECH_S = 10.0
+SOUNDS_LIKE = 0.50
+MIXED_TURNS = 0.22
+UNSURE_SHARE = 0.25
+
+
+def _doubts(
+    speaker_id: str, role: str, speech_s: float, turns: int, quality: dict[str, Any], labels: dict[str, str], rows: list[dict[str, Any]]
+) -> list[str] | None:
+    """
+    Reasons to check a voice by ear. An empty list means none was found, not that it is right.
+
+    None for reports from before voices were described. Every voice was marked uncertain then,
+    which told nobody where to look.
+    """
+    if role not in {"teacher", "student"} and quality:
+        return []
+    about = quality.get(speaker_id)
+    if about is None:
+        return ["not one person"] if speaker_id == "SX" else None
+    if speaker_id == "SX":
+        return ["short replies of different students"]
+    doubts = []
+    near = about.get("nearest_voice")
+    if near and (about.get("nearest_similarity") or 0) >= SOUNDS_LIKE:
+        doubts.append(f"sounds like {labels.get(str(near), near)}")
+    if turns >= 4 and about.get("turns_alike") is not None and about["turns_alike"] < MIXED_TURNS:
+        doubts.append("may be several people")
+    if speech_s < LITTLE_SPEECH_S:
+        doubts.append("little speech to compare")
+    judged = [(float(r["end_s"]) - float(r["start_s"]), r.get("certainty")) for r in rows if r.get("certainty")]
+    weak = sum(length for length, how in judged if how == "weak")
+    if judged and weak >= UNSURE_SHARE * sum(length for length, _ in judged):
+        doubts.append("many unsure turns")
+    return doubts
+
+
 def anonymous_labels(speakers: list[dict[str, Any]]) -> dict[str, str]:
     """Names shown to people. They contain the id, so a page and a menu always mean the same voice."""
     teachers = sum(1 for speaker in speakers if speaker.get("role") == "teacher")
@@ -84,6 +123,8 @@ def anonymous_labels(speakers: list[dict[str, Any]]) -> dict[str, str]:
         role = speaker.get("role")
         if role == "teacher":
             labels[speaker_id] = "Teacher" if teachers == 1 else f"Teacher {speaker_id}"
+        elif speaker_id == "SX":
+            labels[speaker_id] = "Students not told apart"
         else:
             labels[speaker_id] = f"Student {speaker_id}" if role == "student" else f"Speaker {speaker_id}"
     return labels
@@ -97,6 +138,7 @@ def apply_corrections(result: dict[str, Any], corrections: list[dict[str, Any]])
             "timeline": [dict(row) for row in (result.get("timeline") or [])],
             "words": [
                 {
+                    "text": row.get("text"),
                     "start_s": row.get("start_s"),
                     "end_s": row.get("end_s"),
                     "speaker_id": row.get("speaker_id"),
@@ -155,6 +197,10 @@ def apply_corrections(result: dict[str, Any], corrections: list[dict[str, Any]])
             if is_speaker(speaker_id) and speaker_id not in role_by_id:
                 role_by_id[speaker_id] = "teacher" if speaker_id == "T" else "student"
                 speakers.append({"speaker_id": speaker_id, "role": role_by_id[speaker_id], "total_speech_s": 0.0})
+        if action == "edit_text":
+            words = edit_text(words, float(item.get("start_s") or 0), float(item.get("end_s") or 0), str(item.get("text") or ""))
+        if action in QUESTION_ACTIONS:
+            correct_question(questions, item, role_by_id)
         if action == "mark_uncertain":
             uncertain_spans.append(
                 {

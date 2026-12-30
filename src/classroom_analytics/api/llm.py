@@ -130,13 +130,13 @@ def generate(system: str, prompt: str, schema: type[T], *, max_tokens: int = 700
     raise LlmError("The local model did not return a usable answer.")
 
 
-def embed(texts: list[str], *, query: bool = False) -> np.ndarray:
+def embed(texts: list[str], *, query: bool = False, task: str = "Find the lesson passage that answers the question") -> np.ndarray:
     """Unit-length vectors, one row per text. Questions and passages are encoded differently."""
     model = embed_model_name()
     if not model:
         raise LlmError("No embedding model is configured.")
     if query and model.startswith("qwen3-embedding"):
-        texts = [f"Instruct: Find the lesson passage that answers the question\nQuery: {text}" for text in texts]
+        texts = [f"Instruct: {task}\nQuery: {text}" for text in texts]
     rows: list[list[float]] = []
     for start in range(0, len(texts), 16):
         body = {"model": model, "input": texts[start : start + 16], "keep_alive": "60s", "truncate": True}

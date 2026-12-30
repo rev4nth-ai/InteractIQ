@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field, model_validator
 from starlette.datastructures import UploadFile
 
 from classroom_analytics import __version__
-from classroom_analytics.api import accounts_db, classrooms, review_store, sessions
+from classroom_analytics.api import accounts_db, classrooms, lesson_meaning, review_store, sessions
 from classroom_analytics.api.access import (
     can_access_classroom,
     can_access_session,
@@ -49,8 +49,9 @@ from classroom_analytics.api.protection import Guard, limit_sign_in, limit_user
 from classroom_analytics.api.report_loader import load_report_result as _load_report_result
 from classroom_analytics.api.settings import cors_origins, frontend_dist, google_client_id, public_base_url, video_analysis_enabled
 from classroom_analytics.api.sources import SourceUrlError
-from classroom_analytics.api.worker import reconcile_session, report_markdown, save_shown_report, start_analysis
+from classroom_analytics.api.worker import rebuild_report, reconcile_session, report_markdown, save_shown_report, start_analysis
 from classroom_analytics.api.youtube import inspect_youtube_url
+from classroom_analytics.pipeline.question_kinds import PURPOSE_TEXT
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("interactiq.api")
@@ -143,7 +144,9 @@ class SessionCreate(BaseModel):
 
 
 class Correction(BaseModel):
-    action: Literal["update", "set_role", "relabel", "merge", "reassign_turn", "mark_uncertain"] = "update"
+    action: Literal[
+        "update", "set_role", "relabel", "merge", "reassign_turn", "mark_uncertain", "edit_text", "set_question", "add_question", "set_reply"
+    ] = "update"
     speaker_id: SpeakerId | None = None
     role: Literal["teacher", "student"] | None = None
     new_speaker_id: SpeakerId | None = None
@@ -151,19 +154,43 @@ class Correction(BaseModel):
     start_s: Seconds | None = None
     end_s: Seconds | None = None
     note: str | None = Field(default=None, max_length=300)
+    text: str | None = Field(default=None, max_length=6000)
+    question_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,32}$")
+    verdict: Literal["confirmed", "rejected"] | None = None
+    purpose: str | None = Field(default=None, max_length=40)
+    reply: Literal["replied", "no_reply"] | None = None
 
     @model_validator(mode="after")
     def complete(self) -> "Correction":
-        if self.action in {"reassign_turn", "mark_uncertain"}:
+        if self.purpose is not None and self.purpose not in PURPOSE_TEXT:
+            raise ValueError("choose one of the listed question purposes")
+        if self.action in {"set_question", "set_reply"}:
+            if not self.question_id or not (self.verdict if self.action == "set_question" else self.reply):
+                raise ValueError("name the question and what is right")
+            return self
+        if self.action in {"edit_text", "add_question"} and self.text is None:
+            raise ValueError("write the text")
+        if self.action == "add_question" and not str(self.text).strip():
+            raise ValueError("write the question")
+        if self.action in {"reassign_turn", "mark_uncertain", "edit_text", "add_question"}:
             if self.start_s is None or self.end_s is None or self.end_s <= self.start_s:
                 raise ValueError("give a start time and a later end time")
-        if self.action != "mark_uncertain" and not self.speaker_id:
+        if self.action not in {"mark_uncertain", "edit_text"} and not self.speaker_id:
             raise ValueError("name a speaker")
         if self.action == "set_role" and not self.role:
             raise ValueError("choose teacher or student")
         if self.action in {"relabel", "merge"} and not (self.new_speaker_id or self.into_speaker_id):
             raise ValueError("name the other speaker")
         return self
+
+
+class LessonPlan(BaseModel):
+    subject: str | None = Field(default=None, max_length=120)
+    lesson_title: str | None = Field(default=None, max_length=160)
+    topic: str | None = Field(default=None, max_length=160)
+    learning_objectives: list[ShortText] = Field(default_factory=list, max_length=60)
+    key_concepts: list[ShortText] = Field(default_factory=list, max_length=60)
+    syllabus_text: str | None = Field(default=None, max_length=8000)
 
 
 class SpeakerCorrectionBody(BaseModel):
@@ -540,7 +567,7 @@ def session_report(session_id: str) -> JSONResponse:
         raise HTTPException(status_code=404, detail="Report file is missing.")
     result = _load_report_result(session_id)
     payload = {
-        "session": {**sessions.public_session(doc), "can_edit": can_edit_session(doc)},
+        "session": {**sessions.public_session(doc), "can_edit": can_edit_session(doc), "syllabus_text": doc.get("syllabus_text")},
         "result": result,
         "disclaimer": (
             "Speaker roles, question detection, and lesson-alignment scores are automated estimates. "
@@ -591,7 +618,25 @@ def session_lesson(session_id: str) -> dict:
     if doc.get("status") != "completed":
         raise HTTPException(status_code=409, detail="Lesson analytics are not ready.")
     result = _load_report_result(session_id)
-    return {"session_id": session_id, "lesson_analytics": result.get("lesson_analytics")}
+    return {"session_id": session_id, "lesson_analytics": result.get("lesson_analytics"), "comparing_meaning": lesson_meaning.is_running(session_id)}
+
+
+@app.post("/api/sessions/{session_id}/lesson")
+def set_session_lesson(session_id: str, body: LessonPlan) -> dict:
+    """Set or change the lesson plan of a finished class. The recording is not analysed again."""
+    doc = session_or_404(session_id, edit=True)
+    if doc.get("status") != "completed":
+        raise HTTPException(status_code=409, detail="Wait for the analysis to finish.")
+    limit_user(current_user(), "lesson_plan", 120)
+    plan = {
+        key: ([item.strip() for item in value if item.strip()] if isinstance(value, list) else (value or "").strip() or None)
+        for key, value in body.model_dump().items()
+    }
+    sessions.update_session(session_id, **plan)
+    result = rebuild_report(session_id)
+    comparing = lesson_meaning.start(session_id)
+    accounts_db.record(current_user(), "lesson_plan", "session", session_id, doc.get("classroom_id"))
+    return {"session_id": session_id, "lesson_analytics": result.get("lesson_analytics"), "comparing_meaning": comparing}
 
 
 @app.get("/api/sessions/{session_id}/video")

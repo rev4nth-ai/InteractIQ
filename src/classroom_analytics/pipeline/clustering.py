@@ -925,6 +925,13 @@ def cluster_embeddings(
     labels, refine_flips = refine_assigned_clusters(x_all, labels)
     if refine_flips:
         method = f"{method}+centroid_refine"
+    if speaker_count == "auto" and window_starts_s is not None:
+        from classroom_analytics.pipeline.voice_turns import split_merged_people
+
+        before = len(set(labels.tolist()))
+        labels = split_merged_people(x_all, labels, np.asarray(window_starts_s, dtype=np.float64))
+        if len(set(labels.tolist())) != before:
+            method = f"{method}+turn_split"
     used = sorted(set(labels.tolist()))
     remap = {old: i for i, old in enumerate(used)}
     labels = np.asarray([remap[int(v)] for v in labels], dtype=np.int64)

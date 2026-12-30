@@ -210,7 +210,7 @@ def test_pdf_includes_participation_warning(tmp_path) -> None:
             "speaker_intelligence": {"profiles": [{"speaker_id": "S2", "talk_s": 1.2, "role": "student"}]},
             "timeline": [{"start_s": 0.0, "end_s": 1.2, "speaker_id": "S2", "role": "student"}],
             "words": [{"text": "hello", "start_s": 0.1, "end_s": 0.4}],
-            "questions": [{"start_s": 0.2, "asker_role": "student", "question_type": "student_question", "confidence": 0.8, "text": "Ready?"}],
+            "questions": [{"start_s": 0.2, "asker_role": "student", "question_type": "student_question", "confidence": 0.8, "text": "Ready?", "purpose": "student_clarification"}],
             "participation": {
                 "disclaimer": "Participation figures are observed speaking measurements.",
                 "speakers": [{"speaker_id": "S2", "turn_count": 1, "average_turn_s": 1.2, "short_responses": 1, "long_responses": 0}],
@@ -226,4 +226,7 @@ def test_pdf_includes_participation_warning(tmp_path) -> None:
     text = "\n".join(page.extract_text() or "" for page in PdfReader(str(pdf_path)).pages)
     assert "Participation measurements" in text
     assert "less than 5 seconds" in text
-    assert "student_question" in text
+    # The PDF used to print the internal name "student_question". It now says in words what a
+    # question is for, and who asked how many.
+    assert "Ready?" in text and "student_question" not in text
+    assert "Teacher 0, students 1" in text and "student wants something explained" in " ".join(text.split())

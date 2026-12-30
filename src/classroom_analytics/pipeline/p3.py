@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
+
+import numpy as np
 
 from classroom_analytics.labels_io import load_recording_labels
 from classroom_analytics.pipeline.asr import Word
@@ -15,7 +17,9 @@ from classroom_analytics.pipeline.teacher_eval import (
     ablation_a2_table,
     evaluate_teacher_rule,
 )
-from classroom_analytics.pipeline.timeline import SpeakerSegment
+from classroom_analytics.pipeline.timeline import SpeakerSegment, build_timeline, speaker_id_for_label
+from classroom_analytics.pipeline.voice_turns import GROUP_ID, UNCLEAR_ID, describe_voices, settle_leftovers
+from classroom_analytics.pipeline.windows import SpeechWindow
 
 
 @dataclass
@@ -122,6 +126,54 @@ def run_p3(
     )
     _write_artifacts(art)
     return art
+
+
+@dataclass
+class SettledVoices:
+    """The timeline after short pieces of unclear origin were judged, and what is known about each voice."""
+
+    segments: list[SpeakerSegment]
+    decision: TeacherDecision
+    info: dict[str, Any]
+    voices: dict[str, dict[str, Any]]
+    leads: list[tuple[float, float, float]] = field(default_factory=list)
+
+
+def settle_voices(
+    embeddings: np.ndarray | None,
+    windows: list[SpeechWindow],
+    labels: np.ndarray,
+    segments: list[SpeakerSegment],
+    decision: TeacherDecision,
+    *,
+    duration_s: float,
+) -> SettledVoices:
+    """Judge the pieces of groups that are nobody's voice. This needs to know who the teacher is."""
+    labels = np.asarray(labels, dtype=np.int64)
+    teacher = next((int(k) for k in set(labels.tolist()) if k >= 0 and speaker_id_for_label(int(k)) == decision.teacher_speaker_id), None)
+    if embeddings is None or teacher is None or len(windows) != len(labels):
+        return SettledVoices(segments, decision, {"groups": 0}, {})
+    starts = np.asarray([w.start_s for w in windows], dtype=np.float64)
+    settled = settle_leftovers(embeddings, labels, starts, teacher)
+    names = {settled.group: GROUP_ID, settled.unclear: UNCLEAR_ID}
+    # Pieces of nobody's voice are not a voice to compare with.
+    people = np.where(settled.labels >= settled.group, -1, settled.labels)
+    voices = {
+        speaker_id_for_label(k): {**row, "nearest_voice": None if row["nearest_voice"] is None else speaker_id_for_label(row["nearest_voice"])}
+        for k, row in describe_voices(embeddings, people, starts).items()
+    }
+    leads = [(windows[a].start_s, windows[b].end_s, lead) for a, b, lead in settled.leads]
+    if np.array_equal(settled.labels, labels):
+        return SettledVoices(segments, decision, settled.info, voices, leads)
+    renamed = {speaker_id_for_label(k): name for k, name in names.items()}
+    timeline = [
+        SpeakerSegment(renamed.get(s.speaker_id, s.speaker_id), s.start_s, s.end_s)
+        for s in build_timeline(windows, settled.labels, duration_s=duration_s, merge_gap_s=0.45)
+    ]
+    present = {s.speaker_id for s in timeline}
+    roles = {spk: role for spk, role in decision.role_map.items() if spk in present}
+    roles.update({spk: role for spk, role in ((GROUP_ID, "student"), (UNCLEAR_ID, "unknown")) if spk in present})
+    return SettledVoices(timeline, replace(decision, role_map=roles), settled.info, voices, leads)
 
 
 def _write_artifacts(art: P3Artifacts) -> None:

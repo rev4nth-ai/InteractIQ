@@ -5,6 +5,9 @@ from __future__ import annotations
 from classroom_analytics.pipeline.timeline import OVERLAP_SPEAKER_ID, SpeakerSegment, speaker_totals
 
 
+KEPT_IDS = ("SX", "UNKNOWN")
+
+
 def mentor_id_map(
     role_map: dict[str, str],
     segments: list[SpeakerSegment],
@@ -33,11 +36,14 @@ def mentor_id_map(
     students = [
         spk
         for spk, role in role_map.items()
-        if role == "student" and spk != teacher
+        if role == "student" and spk not in {teacher, *KEPT_IDS}
     ]
     students.sort(key=lambda s: (-totals.get(s, 0.0), s))
     for i, spk in enumerate(students, start=1):
         mapping[spk] = f"S{i}"
+
+    # Not single people, so they never get a number.
+    mapping.update({spk: spk for spk in KEPT_IDS if spk in role_map})
 
     if OVERLAP_SPEAKER_ID in role_map or any(seg.speaker_id == OVERLAP_SPEAKER_ID for seg in segments):
         mapping[OVERLAP_SPEAKER_ID] = OVERLAP_SPEAKER_ID

@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from classroom_analytics.pipeline import hand_raise, video_frames
+from classroom_analytics.pipeline.turns import is_counted_question
 
 QUESTION_WINDOW_S = 10.0
 MIN_TRACK_S = 10.0
@@ -107,7 +108,7 @@ def analyze_video(
 
 def _link_questions(raises: dict[str, Any], questions: list[dict[str, Any]]) -> None:
     """Note which possible hand raises came during or just after a teacher question."""
-    asked = [q for q in questions if q.get("asker_role") == "teacher" and q.get("question_type") != "rhetorical"]
+    asked = [q for q in questions if q.get("asker_role") == "teacher" and is_counted_question(q.get("question_type"))]
     linked = 0
     for event in raises["events"]:
         near = [

@@ -53,7 +53,7 @@ def sync_roles(result: dict[str, Any], role_by_id: dict[str, str]) -> dict[str, 
         role = role_for(item.get("asker_speaker_id"))
         if role == "unassigned":
             role = "unknown"
-        if item.get("asker_role") != role and item.get("question_type"):
+        if item.get("asker_role") != role and item.get("question_type") and not item.get("review"):
             item["question_type"], item["confidence"] = _question_type(str(item.get("text") or ""), role)
         item["asker_role"] = role
         questions.append(item)
@@ -75,6 +75,21 @@ def sync_roles(result: dict[str, Any], role_by_id: dict[str, str]) -> dict[str, 
     updated["speakers"] = speakers
 
     updated["metrics"] = _metrics(updated, role_by_id)
+    return updated
+
+
+def recount(result: dict[str, Any]) -> dict[str, Any]:
+    """Take every talk time from the timeline again. Roles, questions, and words stay as they are."""
+    updated = dict(result)
+    talk: dict[str, float] = {}
+    for turn in updated.get("timeline") or []:
+        if turn.get("role") != "silence" and turn.get("speaker_id"):
+            talk[str(turn["speaker_id"])] = talk.get(str(turn["speaker_id"]), 0.0) + _duration(turn)
+    updated["speakers"] = [
+        {**speaker, "total_speech_s": round(talk.get(str(speaker.get("speaker_id")), 0.0), 3)} for speaker in result.get("speakers") or []
+    ]
+    updated["questions"] = list(result.get("questions") or [])
+    updated["metrics"] = _metrics(updated, {str(s.get("speaker_id")): str(s.get("role") or "unknown") for s in updated["speakers"]})
     return updated
 
 

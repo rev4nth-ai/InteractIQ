@@ -387,7 +387,7 @@ def _keys_that_hold(questions: list[dict[str, Any]], evidence: Evidence) -> list
 
 
 @contextmanager
-def _ai_slot() -> Iterator[None]:
+def ai_slot() -> Iterator[None]:
     """Take the shared slot only when no recording needs it. Recordings always go first."""
     while True:
         JOB_SLOTS.acquire()
@@ -429,7 +429,7 @@ def start(
 
 def _run(insight_id: str, kind: str, build: Callable[[], Evidence], variables: dict[str, Any]) -> None:
     try:
-        with _ai_slot():
+        with ai_slot():
             if store.update_insight(insight_id, status="running") is None:
                 return
             evidence = build()
@@ -488,7 +488,7 @@ def embed_material(material_id: str, classroom_id: str) -> None:
 
     def work() -> None:
         try:
-            with _ai_slot():
+            with ai_slot():
                 chunks = store.material_chunks(classroom_id, material_id)
                 vectors = llm.embed([c["text"] for c in chunks]) if chunks else np.zeros((0, 0), dtype=np.float32)
                 if chunks:

@@ -321,6 +321,28 @@ export async function getStatus(sessionId: string): Promise<Session> {
   return request(`/api/sessions/${sessionId}/status`);
 }
 
+export interface LessonPlan {
+  subject: string;
+  lesson_title: string;
+  topic: string;
+  learning_objectives: string[];
+  key_concepts: string[];
+  syllabus_text: string;
+}
+
+export async function getLesson(sessionId: string): Promise<{ comparing_meaning: boolean }> {
+  return request(`/api/sessions/${sessionId}/lesson`);
+}
+
+/** The recording is not analysed again; only the comparison with the plan is. */
+export async function saveLesson(sessionId: string, plan: LessonPlan): Promise<{ comparing_meaning: boolean }> {
+  return request(`/api/sessions/${sessionId}/lesson`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(plan),
+  });
+}
+
 export async function getReport(sessionId: string): Promise<ReportPayload> {
   return request(`/api/sessions/${sessionId}/report`);
 }

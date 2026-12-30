@@ -1,6 +1,6 @@
 # InteractIQ current state audit
 
-First written 28 December 2026, updated 29 December 2026 after the third round of work. Written for engineers continuing this codebase.
+First written 28 December 2026, updated 30 December 2026 after the review of the Digital ID report. Written for engineers continuing this codebase.
 
 Every status below was checked against source code, test runs, or measurements. The plan is in [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md), the design in [ARCHITECTURE.md](ARCHITECTURE.md), and the routes in [API_DOCUMENTATION.md](../API_DOCUMENTATION.md).
 
@@ -11,7 +11,9 @@ InteractIQ takes a classroom recording and reports who spoke and for how long, w
 1. **The main numbers are good on public recordings and unproven in real schools.** In eleven public classes, 97% of the teacher's words and 94% of the students' words were credited correctly ([evaluation](YOUTUBE_CLASSROOM_EVALUATION.md)). No recording has been checked by ear yet.
 2. **Short student replies are the main weakness.** Of replies with one to three words, about half are credited to a student.
 3. **Access is closed by default.** Login is always on, new accounts wait for approval, and invitations must be accepted.
-4. **The product exists only on one laptop and one server.** Nothing from this work is in Git.
+4. **The code is on GitHub. Recordings and reports are not backed up** outside the server and Supabase.
+
+Everything marked "30 December" below was released that day. Details: [DIGITAL_ID_IMPROVEMENT_REPORT.md](DIGITAL_ID_IMPROVEMENT_REPORT.md).
 
 ## 2. Status by feature
 
@@ -28,11 +30,14 @@ InteractIQ takes a classroom recording and reports who spoke and for how long, w
 | Overlapping speech | PARTIALLY IMPLEMENTED | Marked as unclear. Voices are not separated |
 | Question detection | IMPLEMENTED AND TESTED | About 70% found and about 70% right on eleven classes |
 | Kind of question, by wording | IMPLEMENTED AND TESTED | Agrees with 73 of 90 labels by one person |
-| Waiting time, unanswered questions | IMPLEMENTED BUT NOT VALIDATED | Reply or no reply: 66 of 82 match the transcripts |
-| Talk time and participation | IMPLEMENTED AND TESTED | Shares add up to 100% |
+| Purpose of a question, nine kinds (30 December) | IMPLEMENTED AND TESTED | Agrees with 50 of 69 labels by one engineer |
+| Replies linked to questions (30 December) | IMPLEMENTED AND TESTED | On seven classes 70% of links are right and 70% of replies are found |
+| Confidence of each turn (30 December) | IMPLEMENTED AND TESTED | Measured on 8 classes, confirmed on 4 others. Teacher or student only |
+| Talk time and participation | IMPLEMENTED AND TESTED | One account of every second, checked by the report itself (30 December) |
 | Speaker corrections, repeat analysis | IMPLEMENTED AND TESTED | |
+| Corrections of text, questions, and replies (30 December) | IMPLEMENTED AND TESTED | No teacher has used them yet |
 | Checking a class by ear, accuracy scores | IMPLEMENTED AND TESTED | No verified annotation exists yet |
-| Lesson relevance and concept coverage | EXPERIMENTAL | Word matching against supplied terms |
+| Lesson relevance and concept coverage | EXPERIMENTAL | Words, and meaning when a local model is set up (30 December). No teacher has labelled segments |
 | Taught, answered, and understood | IMPLEMENTED BUT NOT VALIDATED | Kept apart. Only marks count as understood |
 | PDF, PPTX, DOCX, and text materials | IMPLEMENTED AND TESTED | Text only. Scanned pages are refused |
 | Search over materials | IMPLEMENTED AND TESTED | 46 of 47 questions found their passage. 16 of 16 unrelated questions found none |
@@ -60,8 +65,8 @@ The hard constraints hold: there is no Whisper, WhisperX, pyannote, NeMo, ready-
 | Transcription | Noisy group work. Names and technical words |
 | Voice prints | A 1.5 s window at a change of speaker holds two voices |
 | Grouping | Similar voices are merged, so the number of voices is a minimum |
-| Choice of the teacher | Two teachers, or a guest, are not supported: everyone but one is called a student |
-| Words to voices | A quick "yes" often stays with the teacher |
+| Choice of the teacher | Exactly one teacher is named. Two teachers, a guest, or a class without its teacher come out wrong, marked unsure |
+| Words to voices | About a third of the replies of one to three words are credited to a student. The others are missed, unclear, or given to the teacher |
 | Questions | Questions without a question word, and half sentences |
 
 Nothing links a voice across sessions or to a named student.
@@ -87,11 +92,11 @@ Thirty-two tables, all with row-level security and none writable with a browser 
 
 | Suite | 28 December | Now |
 |---|---|---|
-| Backend (pytest) | 252 passed | 574 passed, 1 skipped |
-| Frontend (Vitest) | 20 passed | 54 passed |
+| Backend (pytest) | 252 passed | 660 passed, 1 skipped |
+| Frontend (Vitest) | 20 passed | 58 passed |
 | Type check and production build | passed | passed |
 
-Tests never load `.env`, so they cannot reach production. No automated test drives a real browser, a real PostgreSQL database, or the real speech models. Those were checked by hand and by the live test. There is no automatic test run on a server, because nothing is in Git.
+Tests never load `.env`, so they cannot reach production. No automated test drives a real browser, a real PostgreSQL database, or the real speech models. Those were checked by hand and by the live test. The release script runs the tests on the server before it installs. There is no automatic run after a push.
 
 ## 9. Accuracy
 
@@ -154,6 +159,18 @@ An independent review found 22 security problems ([list](SECURITY_AUDIT.md)) and
 | The teacher's microphone was usually ignored | The voice closest to it wins |
 | A search for grammar found the French Revolution | A passage must fit in meaning |
 | The AI sorted most real questions wrongly, and every activity idea for parents was lost | Rules sort questions. Ideas are kept |
+
+### Fourth round, 30 December
+
+| Defect | Now |
+|---|---|
+| The teacher's own "um" became a student with 134 turns | Such groups are dissolved piece by piece |
+| Nine students of a 72-minute class were one voice | Groups are checked by whole turns |
+| Summary and table showed different talk times | One account for all sections |
+| A class without a plan showed 0% relevance | "Lesson objectives not configured" |
+| One answer was linked to two questions | It belongs to the last question |
+| Cut questions counted twice, quoted ones counted as asked | Joined, and kept apart |
+| Every voice was marked uncertain | Only with a reason |
 
 ## 12. Older documents
 

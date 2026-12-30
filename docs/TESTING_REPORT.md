@@ -1,15 +1,17 @@
 # InteractIQ testing report
 
-Written for engineers and reviewers. Date: 29 December 2026, third round of work. Earlier results are in the root `TESTING_REPORT.md`.
+Written for engineers and reviewers. Date: 30 December 2026, fourth round of work. Earlier results are in the root `TESTING_REPORT.md`.
 
 ## Automated tests
 
-| Suite | 28 December | Released before | Now |
+| Suite | 28 December | 29 December | 30 December |
 |---|---:|---:|---:|
-| Backend, development machine | 252 passed | 344 passed | 574 passed, 1 skipped |
-| Backend, on the server | not run | 344 passed | 575 passed |
-| Frontend | 20 passed | 29 passed | 54 passed |
+| Backend, development machine | 252 passed | 574 passed, 1 skipped | 660 passed, 1 skipped |
+| Backend, on the server | not run | 575 passed | 661 passed |
+| Frontend | 20 passed | 54 passed | 58 passed |
 | Type check and production build | passed | passed | passed |
+
+On 30 December one test changed on purpose: it expected the internal name `student_question` in the PDF, which now uses plain words. The test checks those instead.
 
 Tests never read `.env`, so they cannot reach Supabase or a real model.
 
@@ -33,6 +35,9 @@ Three tests of the microphone match kept their names and purpose and were adapte
 | Checking by ear, listening, repeat analysis, clean-up of old recordings | `test_annotation.py` |
 | Video and hand raises | `test_video.py` |
 | Splitting mixed voices, skipped speech, scoring against transcripts, kinds of questions | `test_voice_split.py`, `test_skipped_speech.py`, `test_transcript_eval.py`, `test_question_kinds.py` |
+| Voice groups by whole turns, short sounds, confidence, doubts | `test_voice_turns.py` |
+| Replies, cut and quoted questions, purposes, one account of time, participation | `test_interactions.py` |
+| Lesson plan after the class, evidence, comparison by meaning, corrections of text and questions | `test_lesson_plan.py` |
 | New pages: marks, quiz, annotation, administration, waiting, invitations | `frontend/src/pages/workflows.test.tsx`, `lib/annotation.test.ts` |
 
 ## Tests with real recordings and models
@@ -40,11 +45,14 @@ Three tests of the microphone match kept their names and purpose and were adapte
 | Test | Result | Details |
 |---|---|---|
 | Twelve public classes on the server | Teacher right in 12 of 12, 97% of teacher and 94% of student words credited correctly | [YOUTUBE_CLASSROOM_EVALUATION.md](YOUTUBE_CLASSROOM_EVALUATION.md) |
+| Eleven public classes with a transcript, old and new method | Digital ID class: linked replies right 13 of 22 before, 13 of 15 now. Others unchanged or slightly better | [DIGITAL_ID_IMPROVEMENT_REPORT.md](DIGITAL_ID_IMPROVEMENT_REPORT.md) |
 | Three class videos, whole path | 8 possible hand raises reported, all real raised arms | [VIDEO_INTELLIGENCE_EVALUATION.md](VIDEO_INTELLIGENCE_EVALUATION.md) |
 | 431 photos with raised and lowered hands | 88% found, 99% of findings right | same |
 | Simulated teacher microphone, 24 cases | 22 right, 2 unsure, none wrong. Released rule: 6 right | [YOUTUBE_CLASSROOM_EVALUATION.md](YOUTUBE_CLASSROOM_EVALUATION.md) |
 | Search with 47 questions and 16 unrelated ones | 46 found, 0 of 16 answered by mistake | [RAG_ARCHITECTURE.md](RAG_ARCHITECTURE.md) |
 | AI answers on four classes and four articles | Read by hand | [QWEN_OLLAMA_SETUP.md](QWEN_OLLAMA_SETUP.md) |
+
+To repeat the comparison with transcripts, list results and transcripts in a file and run `classroom-analytics benchmark manifest.json --out scores.json`. The format is described at the top of `pipeline/benchmark.py`. MIT's texts are not in this repository; their addresses are in [YOUTUBE_CLASSROOM_EVALUATION.md](YOUTUBE_CLASSROOM_EVALUATION.md).
 
 ## Response times on the server
 

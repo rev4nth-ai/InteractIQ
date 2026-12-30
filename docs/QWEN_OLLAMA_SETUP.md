@@ -86,7 +86,7 @@ Copy the limits before installing, so Ollama never runs without them.
 | Variable | Meaning |
 |---|---|
 | `INTERACTIQ_LLM_MODEL` | Writing model. Empty turns AI features off |
-| `INTERACTIQ_EMBED_MODEL` | Search model. Empty keeps word search only |
+| `INTERACTIQ_EMBED_MODEL` | Search model. It also compares a class with its lesson plan by meaning, about 80 s for 72 minutes. Empty keeps words only |
 | `INTERACTIQ_OLLAMA_URL` | Must be this machine. Other addresses are refused |
 | `INTERACTIQ_LLM_TIMEOUT_S` | Limit for one model call, 300 by default |
 

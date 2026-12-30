@@ -127,3 +127,19 @@ def test_reassign_teacher_updates_roles_and_questions() -> None:
     assert reviewed["questions"][0]["asker_role"] == "teacher"
     assert reviewed["metrics"]["questions_teacher"] == 1
     assert reviewed["meta"]["methods"] == {"teacher_rule": "microphone_reference", "teacher_confidence": None, "teacher_uncertain": False}
+
+
+@pytest.mark.parametrize(
+    ("match", "reason"),
+    [
+        ({"teacher_reference": "uncertain", "teacher_mic_silent": True}, "almost silent"),
+        ({"teacher_reference": "uncertain", "teacher_match_similarity": 0.16}, "did not hold the voice"),  # the Digital ID class
+        ({"teacher_reference": "insufficient_overlap"}, "too little speech in common"),
+        ({"teacher_reference": "uncertain", "teacher_match_similarity": None}, "No voice was clearly closer"),
+    ],
+)
+def test_the_report_says_why_the_microphone_did_not_help(match: dict, reason: str) -> None:
+    from classroom_analytics.api.speaker_review import _why_not_matched
+
+    note = _why_not_matched(match)
+    assert reason in note and "was kept" in note
